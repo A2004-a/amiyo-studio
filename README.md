@@ -46,6 +46,9 @@ Choose your platform to download Amiyo Studio directly or install via a single t
 ---
 
 ### 2. 🍎 macOS (Apple Silicon M1/M2/M3 & Intel)
+- **Build it yourself**: `npm install`, then `npm run dist:mac`. The result is `dist/Amiyo-Studio-mac.dmg` (macOS 13 or later).
+- **First open on another Mac**: the app is not notarised by Apple yet, so macOS blocks it once. Open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- **What changed in 1.1.0**: see [AUDIT_AND_COMPARISON.md](AUDIT_AND_COMPARISON.md).
 - **Universal Disk Image (.dmg)**: [⬇️ **Download Amiyo-Studio-mac.dmg**](https://github.com/A2004-a/amiyo-studio/releases/download/v1.0.0/Amiyo-Studio-mac.dmg) *([Latest Mirror](https://github.com/A2004-a/amiyo-studio/releases/latest/download/Amiyo-Studio-mac.dmg))*
 - **⚡ 1-Line Terminal (Bash/Zsh)**:
   ```bash

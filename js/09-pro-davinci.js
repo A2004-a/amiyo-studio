@@ -7835,7 +7835,7 @@ setTimeout(place,800);
 var bar=document.getElementById('pr2Prog'),rd=document.getElementById('timeReadout');if(!bar||!rd)return;
 var d=document.createElement('span');d.id='ppDur';d.title='Sequence duration';d.setAttribute('aria-label','Sequence duration');
 var z=document.getElementById('pr2Zoom');bar.insertBefore(d,z?z:bar.children[2]);
-function fps(){var m=(document.body.innerText.match(/(\d+(?:\.\d+)?)\s*fps/i)||[])[1];return Math.round(parseFloat(m))||30}
+function fps(){try{return Math.round(project.settings.fps)||30}catch(e){return 30}}   /* used to read the text of the whole page on every timecode change */
 function tc(sec){var f=fps(),t=Math.round(sec*f),ff=t%f,s=Math.floor(t/f),h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;
  var p=function(n){return(n<10?'0':'')+n};return p(h)+':'+p(m)+':'+p(s)+':'+p(ff)}
 function up(){var m=(rd.textContent||'').split('/')[1];if(!m)return;var q=m.trim().match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/);if(!q)return;

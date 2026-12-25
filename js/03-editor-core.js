@@ -233,9 +233,10 @@ function recordHistory(label, before, after){
 }
 
 function transact(label, mutate){
-  const before=deepClone(serializableProject());
+  /* serializableProject() already returns a private copy, so it is used as is (it used to be cloned again, then serialised again, on every edit) */
+  const before=serializableProject();
   mutate();
-  const after=deepClone(serializableProject());
+  const after=serializableProject();
   if(JSON.stringify(before)!==JSON.stringify(after)) recordHistory(label,before,after);
   renderAll();
 }
@@ -459,6 +460,7 @@ function amiyoClipCount(){ let n=0; for(const t of project.tracks) n+=t.clips.le
 function amiyoTrackSig(){ const o={}; for(const k in project){ if(k==="assets"||k==="history"||k==="versions"||k==="metadata"||k==="ai") continue; o[k]=project[k]; } return JSON.stringify(o)+"|"+selectedClipId+"|"+selectedTrackId; }
 function rulerLabel(t,step){ if(step>=1) return fmt(t).slice(0,5); const f=fmt(t); return f.slice(0,5)+"."+f.slice(6,step<.1?8:7); }
 function renderRuler(){
+  if(window.__amSkipRuler) return;
   const width=Math.max(900,timeToPx(getProjectDuration()+5)+30);
   $("timelineInner").style.width=width+"px";
   const pxPerSec=getTimelinePx();
@@ -470,6 +472,22 @@ function renderRuler(){
   $("rulerMarks").innerHTML=marks.join("");
   $("rulerMarks").style.width=width+"px";
   $("tracks").style.width=width+"px";
+}
+/* Redraw only the track rows an edit changed. Each row remembers what it was drawn from (its track, its selection, its markup); rows that still
+   match stay in the page with their thumbnails and waveforms. A row the pointer or keyboard touched forgets, so it is always redrawn.
+   Anything outside the tracks (settings, markers...) or a different set of tracks falls back to a full redraw. */
+function amiyoRowSig(t,h){ return JSON.stringify(t)+"|"+(selectedTrackId===t.id)+"|"+(t.clips.some(c=>c.id===selectedClipId)?selectedClipId:"")+"|"+h; }
+function amiyoRestSig(){ const o={}; for(const k in project){ if(k==="tracks"||k==="assets"||k==="history"||k==="versions"||k==="metadata"||k==="ai") continue; o[k]=project[k]; } return JSON.stringify(o)+"|"+timelineZoom+"|"+project.tracks.map(t=>t.id).join(); }
+function amiyoNoteRows(tr,html){
+  if(tr.children.length!==html.length){ tr.__rest=null; return; }
+  tr.__rest=amiyoRestSig(); project.tracks.forEach((t,i)=>{ tr.children[i].__row=amiyoRowSig(t,html[i]); });
+}
+function amiyoPatchRows(tr,html){
+  if(!tr.__rest||tr.children.length!==html.length||tr.__rest!==amiyoRestSig()) return false;
+  const todo=[];
+  for(let i=0;i<html.length;i++){ const r=tr.children[i]; if(!r.classList.contains("track-row")) return false; if(!r.__row||r.__row!==amiyoRowSig(project.tracks[i],html[i])) todo.push(i); }
+  for(const i of todo){ const d=document.createElement("div"); d.innerHTML=html[i]; tr.replaceChild(d.firstElementChild,tr.children[i]); }
+  return true;
 }
 function renderTracks(){
   const html=[]; const _cw=(amiyoClipCount()>12)?amiyoTlWindow():null;
@@ -490,11 +508,11 @@ function renderTracks(){
   { const tr0=$("tracks"), h=html.join(""); let sig=null;
     if(amiyoClipCount()<=400){ try{ sig=amiyoTrackSig(); }catch(e){ sig=null; } }
     const same=sig!==null && tr0.__lastHtml===h && tr0.__lastSig===sig && !tr0.__touched && tr0.children.length===project.tracks.length;
-    if(!same){ tr0.innerHTML=h; tr0.__lastHtml=h; tr0.__lastSig=sig; tr0.__touched=false; }
+    if(!same){ if(!amiyoPatchRows(tr0,html)) tr0.innerHTML=h; tr0.__lastHtml=h; tr0.__lastSig=sig; tr0.__touched=false; amiyoNoteRows(tr0,html); }
   }
   /* Step 3: one delegated set of clip listeners instead of three new closures per clip on every redraw (pinch-zoom redraws every frame) */
   { const tr=$("tracks"); if(!tr.__clipDeleg){ tr.__clipDeleg=1;
-    ["pointerdown","touchstart","mousedown","dragstart","contextmenu","keydown"].forEach(ev=>tr.addEventListener(ev,()=>{tr.__touched=true},true));
+    ["pointerdown","touchstart","mousedown","dragstart","contextmenu","keydown"].forEach(ev=>tr.addEventListener(ev,e=>{tr.__touched=true; const r=e.target.closest&&e.target.closest(".track-row"); if(r) r.__row=null; },true));
     tr.addEventListener("click",ev=>{ const el=ev.target.closest&&ev.target.closest(".clip"); if(!el||!tr.contains(el)) return; ev.stopPropagation();selectedClipId=el.dataset.clip;selectedTrackId=el.dataset.track;{ const prev=tr.querySelectorAll(".clip.selected"); for(let i=0;i<prev.length;i++) prev[i].classList.remove("selected"); el.classList.add("selected"); }renderInspector();});
     tr.addEventListener("dragstart",ev=>{ const el=ev.target.closest&&ev.target.closest(".clip"); if(!el) return; dragClip={clipId:el.dataset.clip,trackId:el.dataset.track,offsetX:ev.offsetX};});
     tr.addEventListener("dragend",()=>{dragClip=null;});
@@ -3846,7 +3864,6 @@ window.updateAudioPlayback=async function(){
 };
 
 function paintVolumeAutomation(){
-  document.querySelectorAll(".vol-automation").forEach(el=>el.remove());
   const els=[...document.querySelectorAll("#tracks .clip.audio")];
   for(const el of els){
     const trackId=el.dataset.track, clipId=el.dataset.clip;
@@ -3856,8 +3873,12 @@ function paintVolumeAutomation(){
       clip.volumeKeyframes=[{t:0,v:clamp(clip.volume??1,0,1)},{t:clip.duration,v:clamp(clip.volume??1,0,1)}];
     }
     const w=Math.max(22,el.offsetWidth), h=42;
+    /* keep the drawn line when nothing about it changed; the clip object is part of the check because undo replaces it */
+    const sig=w+"|"+clip.duration+"|"+JSON.stringify(clip.volumeKeyframes), old=el.querySelectorAll(".vol-automation");
+    if(old.length===1 && old[0].__sig===sig && old[0].__clip===clip) continue;
+    old.forEach(o=>o.remove());
     const svgNS="http://www.w3.org/2000/svg";
-    const svg=document.createElementNS(svgNS,"svg");
+    const svg=document.createElementNS(svgNS,"svg"); svg.__sig=sig; svg.__clip=clip;
     svg.setAttribute("class","vol-automation");
     svg.setAttribute("width",w); svg.setAttribute("height",h);
     svg.style.cssText="position:absolute;left:0;top:0;z-index:3;pointer-events:auto";
@@ -7165,7 +7186,7 @@ function askExport(){
   return new Promise(res=>{
     if(!window.amiyoContentEnd()){ toast("Nothing to export yet — add a clip to the timeline"); res(null); return; }
     let end=Math.max(.1,window.amiyoContentEnd()); const H0=project.settings.height, W0=project.settings.width; window.__amiyoXEnd=function(v){ end=Math.max(1,v); };
-    const opts=[[360,"Tiny"],[480,"Draft"],[720,"Standard"],[1080,"Full HD"]];
+    const opts=[[360,"Tiny"],[480,"Draft"],[720,"Standard"],[1080,"Full HD"],[1440,"2K"],[2160,"4K Ultra HD"]];
     const shortSide=Math.min(W0,H0);
     openModal("Export video",
       '<p style="margin:0 0 10px">Runs in real time — this edit takes about <b>'+amiyoHumanDur(end)+'</b>. Keep this screen on and the app open until it finishes.</p>'+

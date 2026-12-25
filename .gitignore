@@ -28,3 +28,6 @@ pnpm-debug.log*
 # Antigravity agent internals
 .gemini/
 
+
+# Built installers
+dist/

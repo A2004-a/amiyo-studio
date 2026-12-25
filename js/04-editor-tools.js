@@ -9314,7 +9314,7 @@ var prevOpen=window.openModal; if(typeof prevOpen!=="function") return;
 /* export step 10: a variable-rate encoder can run over its target on a very busy picture (measured up to +30%: VP9 and H.264, noisy 720p and 1080p); a hand-typed Manual bitrate
    uses a constant rate and stays within about 5% (H.264 up to 15% on a very busy picture at a low rate). The size ceiling ("up to ...") adds that room, so a real file does not come out bigger than the figure shown. */
 var OVER_VBR=1.35, OVER_CBR=1.2;
-var AUDIO_BPS=128000, AUDIO_REC_BPS=192000, SIZES=[[480,"Draft"],[720,"Standard"],[1080,"Full HD"]];
+var AUDIO_BPS=128000, AUDIO_REC_BPS=192000, SIZES=[[480,"Draft"],[720,"Standard"],[1080,"Full HD"],[1440,"2K"],[2160,"4K Ultra HD"]];
 function dimsFor(h){
   var s=project.settings||{}, w=s.width||1280, ht=s.height||720; if(!h) return [w,ht];
   var r=ht/w, tall=r>1, H=tall?Math.round(h*r):h, W=tall?h:Math.round(h/r);
@@ -16511,7 +16511,7 @@ try{ window.AMIYO_EDITOR_BUILD="step180-textpresets"; }catch(e){}
     var l=ts.scrollLeft-m, r=ts.scrollLeft+cw+m, dur=getProjectDuration()+.01;
     var t0=Math.max(0,Math.floor((l-lw)/px/step)*step), t1=Math.min(dur,(r-lw)/px), out=[];
     for(var t=t0;t<=t1;t+=step) out.push('<span class="rmark" style="left:'+(t*px+lw)+'px">'+rulerLabel(t,step)+'</span>');
-    rm.innerHTML=out.join(""); rm.style.width=width+"px"; rL=l; rR=r; rZ=timelineZoom;
+    out=out.join(""); if(rm.__h!==out||!rm.firstChild){ rm.innerHTML=out; rm.__h=out; } rm.style.width=width+"px"; rL=l; rR=r; rZ=timelineZoom;
   }
   function fast(){
     var tr=el("tracks"), inner=el("timelineInner"); if(!tr||!inner) return false;
@@ -16530,7 +16530,7 @@ try{ window.AMIYO_EDITOR_BUILD="step180-textpresets"; }catch(e){}
     var ph=el("playhead"); if(ph) ph.style.left=(timeToPx(currentTime)+lw)+"px";
     return true;
   }
-  function full(){ settleT=0; lastZ=timelineZoom; var r=origRT.apply(window,[]); ruler(Math.max(900,timeToPx(getProjectDuration()+5)+30)); return r; }
+  function full(){ settleT=0; lastZ=timelineZoom; var r; window.__amSkipRuler=1; try{ r=origRT.apply(window,[]); }finally{ window.__amSkipRuler=0; } ruler(Math.max(900,timeToPx(getProjectDuration()+5)+30)); return r; }
   window.renderTimeline=function(){
     if(timelineZoom!==lastZ){
       var ok=false; try{ ok=fast(); }catch(e){ ok=false; }

@@ -2624,7 +2624,9 @@ function fit(){
   if(!on()){ root.classList.remove("amiyo-smartrows"); return; }
   var n=tr.querySelectorAll(".track-row").length||1, avail=sc.clientHeight-(ru?ru.offsetHeight:28)-2;
   var h=Math.max(34,Math.min(64,Math.floor(avail/n)));
-  root.style.setProperty("--sr-h",h+"px"); root.classList.add("amiyo-smartrows");
+  /* the S / M / L track height control owns the height when it is on screen; both used to write --sr-h on every edit and undo each other */
+  if(!document.querySelector(".pp-rowh")) root.style.setProperty("--sr-h",h+"px");
+  root.classList.add("amiyo-smartrows");
 }
 function sched(){ if(q) return; q=setTimeout(fit,60); }
 window.AMIYO_SMARTROWS={fit:fit,enabled:on,set:function(v){ try{ localStorage.setItem(KEY,v?"1":"0"); }catch(e){} fit(); }};

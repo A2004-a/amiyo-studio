@@ -120,7 +120,8 @@ const expectedModules = [
   '08-audio-lab.js',
   '09-pro-davinci.js',
   '10-filmora-opt.js',
-  '11-screen-touch.js'
+  '11-screen-touch.js',
+  '12-studio.js'
 ];
 
 expectedModules.forEach(mod => {

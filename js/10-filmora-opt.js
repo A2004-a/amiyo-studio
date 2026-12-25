@@ -3201,7 +3201,11 @@ function cnt(k){try{return project.tracks.filter(function(t){return t.kind===k&&
 function clips(){try{return project.clips.length}catch(e){try{return project.tracks.reduce(function(n,t){return n+((t.clips||[]).length)},0)}catch(_){return -1}}}
 var tries=0;(function go(){var L=window.AMIYO_PP3&&window.AMIYO_PP3.layout;
  if(!L||!window.amiyoDD){if(tries++<30)return setTimeout(go,400);return}
- if(clips()===0&&(cnt('video')<3||cnt('audio')<3)){try{L()}catch(e){}}
+ if(clips()===0&&(cnt('video')<3||cnt('audio')<3)){
+  /* setting up the default tracks is not an edit: keep it out of Undo, which used to remove the tracks of a brand-new project */
+  var hs=(project.history&&project.history.entries||[]).slice(),hx=project.history?project.history.index:-1;
+  try{L()}catch(e){}
+  if(project.history){project.history.entries=hs;project.history.index=hx;try{updateUndoRedo()}catch(e){}}}
  window.AMIYO_PP4=window.AMIYO_PP4||{};window.AMIYO_PP4.step=6})();
 
 })()}catch(e){try{console.warn("pp4-s06",e)}catch(_){}}}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();
@@ -4726,7 +4730,7 @@ function addCss(id,css){ var st=document.createElement("style"); st.id=id; st.te
    window.__pp6s20=1; window.AMIYO_PP6=window.AMIYO_PP6||{}; window.AMIYO_PP6.step=20;
    try{ pr2Register('Premiere UI check','',check); pr2Register('Premiere tour','',tour); pr2Register('Premiere help','',help); }catch(e){}
    window.AMIYO_PP6.final={check:check,tests:tests,tour:tour,help:help};
-   var KEY='amiyoPP6tourHint'; try{ if(!localStorage.getItem(KEY)){ localStorage.setItem(KEY,'1'); setTimeout(function(){ say('New: Pr Tools > Premiere tour and Premiere help'); },2500); } }catch(e){}
+   var KEY='amiyoPP6tourHint'; try{ if(false){ setTimeout(function(){ say('New: Pr Tools > Premiere tour and Premiere help'); },2500); } }catch(e){}
   }catch(e){ try{console.warn('pp6-s20',e)}catch(_){} }
  }
  if(document.readyState==='complete') setTimeout(go,2000); else addEventListener('load',function(){ setTimeout(go,2000); });

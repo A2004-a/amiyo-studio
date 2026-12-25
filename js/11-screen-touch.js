@@ -1517,9 +1517,8 @@ P.tool='Selection tool';
 /* PRO 15 - status bar */
 P.reg(15,'Status bar',function(){
 P.css('sb','@media (min-width:1025px) and (min-height:500px){html{--am-sb:24px}.app{height:calc(100% - var(--am-sb))!important}}#am-sb{position:fixed;left:0;right:0;bottom:0;height:24px;background:#0c0b09;border-top:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 12px;font:600 10px var(--font-mono);color:var(--muted);z-index:60}#am-sb b{color:var(--text);font-weight:600}#am-sb .sp{flex:1}#am-sb i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px}@media (max-width:1024px){#am-sb{display:none}}');
-var s=P.el('<div id="am-sb" role="status"><span>Tool <b id="sbT">Selection</b></span><span>Zoom <b id="sbZ"></b></span><span>Clips <b id="sbC">0</b></span><span>Playhead <b id="sbP">00:00.000</b></span><span>Markers <b id="sbM">0</b></span><span class="sp"></span><span id="sbW">Edit</span><span><b id="sbF">--</b> fps UI</span><span id="sbS"></span></div>');document.body.appendChild(s);
-var f=0,fr=0,last=performance.now();(function t(n){f++;if(n-last>1000){fr=f;f=0;last=n}requestAnimationFrame(t)})(last);
-var __sbKey='';function __sbW(id,t){var e=P.$(id);t=String(t);if(e&&e.textContent!==t)e.textContent=t}setInterval(function(){var z=P.$('#timelineZoom');__sbW('#sbT',(P.tool||'Selection').replace(/ tool/i,''));var zt=z?z.value+' px/s':'';try{if(typeof getTimelinePx==='function'){var pv=getTimelinePx();zt=(pv>=100?Math.round(pv):Math.round(pv*10)/10)+' px/s'}}catch(e){}__sbW('#sbZ',zt);__sbW('#sbC',P.$$('.clip').length+' ('+P.$$('.clip.selected').length+' sel)');var r=P.$('#timeReadout');__sbW('#sbP',r?r.textContent:'');__sbW('#sbM',(P.markers||[]).length);__sbW('#sbW','Workspace: '+(document.documentElement.getAttribute('data-am-ws')||'edit'));__sbW('#sbF',fr);var st=P.$('#saveStatus'),sk=(st&&/unsaved/i.test(st.textContent)?'w':'o')+'|'+(st?st.textContent:'');if(sk!==__sbKey){__sbKey=sk;P.$('#sbS').innerHTML='<i style="background:'+(st&&/unsaved/i.test(st.textContent)?'var(--warn)':'var(--ok)')+'"></i>'+(st?st.textContent:'')}},400);
+var s=P.el('<div id="am-sb" role="status"><span>Tool <b id="sbT">Selection</b></span><span>Zoom <b id="sbZ"></b></span><span>Clips <b id="sbC">0</b></span><span>Playhead <b id="sbP">00:00.000</b></span><span>Markers <b id="sbM">0</b></span><span class="sp"></span><span id="sbW">Edit</span><span id="sbS"></span></div>');document.body.appendChild(s);
+var __sbKey='';function __sbW(id,t){var e=P.$(id);t=String(t);if(e&&e.textContent!==t)e.textContent=t}setInterval(function(){var z=P.$('#timelineZoom');__sbW('#sbT',(P.tool||'Selection').replace(/ tool/i,''));var zt=z?z.value+' px/s':'';try{if(typeof getTimelinePx==='function'){var pv=getTimelinePx();zt=(pv>=100?Math.round(pv):Math.round(pv*10)/10)+' px/s'}}catch(e){}__sbW('#sbZ',zt);__sbW('#sbC',P.$$('.clip').length+' ('+P.$$('.clip.selected').length+' sel)');var r=P.$('#timeReadout');__sbW('#sbP',r?r.textContent:'');__sbW('#sbM',(P.markers||[]).length);__sbW('#sbW','Workspace: '+(document.documentElement.getAttribute('data-am-ws')||'edit'));var st=P.$('#saveStatus'),sk=(st&&/unsaved/i.test(st.textContent)?'w':'o')+'|'+(st?st.textContent:'');if(sk!==__sbKey){__sbKey=sk;P.$('#sbS').innerHTML='<i style="background:'+(st&&/unsaved/i.test(st.textContent)?'var(--warn)':'var(--ok)')+'"></i>'+(st?st.textContent:'')}},400);
 });
 
 /* PRO 16 - inspector width presets */
@@ -1708,7 +1707,7 @@ P.menuAdd&&P.menuAdd('View','Compact tab-grid library',function(){P.tabs()});P.c
 P.reg(34,'F14 Playhead bubble',function(){
 P.css('pb','.am-pb{position:absolute;top:14px;left:9px;background:var(--accent);color:#1a1008;font:700 9px var(--font-mono);padding:1px 5px;border-radius:4px;white-space:nowrap;pointer-events:none}');
 var ph=P.$('#playhead');if(!ph)return;var b=P.el('<span class="am-pb"></span>');ph.appendChild(b);
-setInterval(function(){var t=P.time().t,m=Math.floor(t/60);b.textContent=m+':'+('0'+(t%60).toFixed(1)).slice(-4)},120);
+b.remove(); /* the playhead already carries a frame-accurate timecode badge */
 });
 
 P.reg(35,'F15 Empty hint',function(){
@@ -1759,7 +1758,8 @@ tip.addEventListener('click',function(e){var a=e.target.dataset&&e.target.datase
 P.tour=function(){o.classList.add('on');go(0)};
 P.menuAdd&&P.menuAdd('Help','Interface tour',P.tour);P.cmd&&P.cmd('Interface tour',P.tour);
 var old=P.selftest;P.selftest=function(){var ok=old?old():false;P.toast('Self-test: '+(ok?'all passed':'see list'));return ok};
-if(!P.get('toured',false)&&P.desktop())setTimeout(function(){if(!P.$('#amBoot')||P.$('#amBoot').style.display==='none'||!document.body.contains(P.$('#amBoot')))P.tour()},2500);
+/* The tour no longer opens by itself: it covered the editor on first launch. It is in Help > Interface tour and on the welcome card. */
+if(false)setTimeout(function(){if(!P.$('#amBoot')||P.$('#amBoot').style.display==='none'||!document.body.contains(P.$('#amBoot')))P.tour()},2500);
 });
 
 })();
