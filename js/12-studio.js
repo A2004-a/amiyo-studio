@@ -290,19 +290,113 @@
   window.addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.code === "KeyF") { e.preventDefault(); e.stopImmediatePropagation(); ui && !ui.root.hidden ? close() : open(); }
   }, true);
+  /* ---------- new project, open a project file ----------
+     There was no way to start again with an empty timeline, and opening a file was hidden inside Settings. A new project is one Undo step. */
+  function clipCount() { return project.tracks.reduce(function (n, t) { return n + t.clips.length; }, 0); }
+  function halt() { try { if (isPlaying) togglePlay(); } catch (e) { } try { closeModal(); } catch (e) { } }
+  async function newProject() {
+    if (window.__amiyoExporting) return say("Wait for the export to finish first");
+    if (clipCount() && !(await window.amiyoOk("Start a new project? This clears the timeline. Your media library stays.\nTo keep this project, save it as a file first.", { okLabel: "New project" }))) return;
+    halt();
+    transact("New project", function () {
+      var keep = project.settings, h = project.history, fresh = defaultProject(); try { fresh = AMIYO_STUDIO_CORE.normalizeProject(fresh) || fresh; } catch (e) { } Object.keys(project).forEach(function (k) { delete project[k]; });
+      Object.assign(project, fresh); project.settings = keep; project.history = h; try { AMIYO_PP3.layout(); } catch (e) { }
+    });
+    selectedClipId = null; selectedTrackId = null; $("projectName").value = project.metadata.name; setCurrentTime(0); renderAll(); try { renderLeftPanel(); } catch (e) { } scheduleAutosave();
+    say("New project. Undo brings the old one back.");
+  }
+  function openProject() {
+    var i = el("input", { type: "file", accept: ".amiyovideo,.json,application/json", hidden: true }); document.body.appendChild(i);
+    i.addEventListener("cancel", function () { i.remove(); });
+    i.addEventListener("change", async function () { var f = i.files[0]; i.remove(); if (!f) return; if (clipCount() && !(await window.amiyoOk("Open “" + f.name + "”? It replaces the project you have open.", { okLabel: "Open" }))) return; halt(); loadProjectFile(f); });
+    i.click();
+  }
+  window.AmiyoProject = { create: newProject, open: openProject, save: function () { return saveProjectFile(); } };
+
   if (N) {
     document.documentElement.classList.add("native-app", "native-" + N.platform);
     var press = function (id) { var b = $(id); if (b) b.click(); };
-    var CMD = { search: function () { open(); }, import: function () { $("fileInput").click(); }, export: function () { press("exportBtn"); }, settings: function () { press("settingsBtn"); }, shortcuts: function () { press("shortcutsBtn"); },
+    var CMD = { new: newProject, open: openProject, save: function () { saveProjectFile(); }, find: function () { window.AmiyoSearch.open(); }, search: function () { open(); }, import: function () { $("fileInput").click(); }, export: function () { press("exportBtn"); }, settings: function () { press("settingsBtn"); }, shortcuts: function () { press("shortcutsBtn"); },
       tour: function () { press($("amTourLink") ? "amTourLink" : "helpBtn"); },
       undo: function () { typing() ? document.execCommand("undo") : undo(); }, redo: function () { typing() ? document.execCommand("redo") : redo(); } };
     N.onCommand(function (c) { if (window.__amiyoExporting && c !== "search") return; if (Object.prototype.hasOwnProperty.call(CMD, c)) try { CMD[c](); } catch (e) { say("That is not available right now"); } });
     var busy = false; window.setInterval(function () { var b = !!(window.__amiyoExporting || window.__amExporting); if (b !== busy) { busy = b; N.busy(b); } }, 1000);
   }
 
+  /* ---------- panel sizes (desktop) ----------
+     Three older splitters each saved a size but the stylesheet pinned every panel, so dragging did nothing, and sizes were wiped at each start.
+     This is now the only owner: drag to resize, arrow keys when focused, double-click to reset. Sizes are kept, and checked against the window on every use. */
+  (function () {
+    var main = $("amiyoMain"), left = main && main.querySelector(":scope>.sidebar"), mid = main && main.querySelector(":scope>.center"), right = $("inspectorCol");
+    var top = mid && mid.querySelector(":scope>.preview-wrap"), low = mid && mid.querySelector(":scope>.timeline"); if (!left || !right || !top || !low) return;
+    var KEY = "amiyo.studio.layout.v1", size = {}, wide = window.matchMedia("(min-width: 1025px)"), root = document.documentElement, set = [], queued = 0;
+    try { var o = JSON.parse(localStorage.getItem(KEY)) || {}; ["l", "r", "t"].forEach(function (k) { if (typeof o[k] === "number" && isFinite(o[k])) size[k] = o[k]; }); } catch (e) { }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(size)); } catch (e) { } }
+    function clamp(v, a, b) { return Math.max(a, Math.min(Math.max(a, b), v)); }
+    function put(n, k, v) { if (n.style.getPropertyValue(k) !== v || n.style.getPropertyPriority(k) !== "important") n.style.setProperty(k, v, "important"); if (!set.some(function (x) { return x[0] === n && x[1] === k; })) set.push([n, k]); }
+    function clear() { set.forEach(function (x) { if (x[0].style.getPropertyPriority(x[1]) === "important") x[0].style.removeProperty(x[1]); }); set = []; }
+    function shown(n) { return getComputedStyle(n).display !== "none"; }
+    function special() { return !wide.matches || /(^|\s)(pp5-max|am-fs|am-max-preview|am-max-timeline)(\s|$)/.test(document.body.className) || !!document.fullscreenElement; }
+    function apply() {
+      queued = 0; if (special()) { clear(); place(); return; }
+      var W = main.clientWidth, H = mid.clientHeight;
+      if ((size.l != null || size.r != null) && shown(left) && shown(right)) {
+        var l = clamp(size.l == null ? 240 : size.l, 200, W * .4), r = clamp(size.r == null ? 310 : size.r, 240, W * .42); if (l + r > W - 420) { var k = (W - 420) / (l + r); l *= k; r *= k; }
+        put(main, "grid-template-columns", Math.round(l) + "px minmax(0, 1fr) " + Math.round(r) + "px");
+        [[left, l], [right, r]].forEach(function (x) { ["width", "min-width", "max-width"].forEach(function (k) { put(x[0], k, Math.round(x[1]) + "px"); }); });
+      }
+      if (size.t != null && H > 300) {
+        var t = clamp(size.t, .22, .78); t = clamp(t * H, 190, H - 200);
+        put(low, "flex", "0 0 " + Math.round(t) + "px"); put(low, "height", Math.round(t) + "px"); put(low, "max-height", "none"); put(top, "flex", "1 1 0px"); put(top, "max-height", "none"); put(top, "min-height", "0px");
+      }
+      place();
+    }
+    function soon() { if (!queued) queued = requestAnimationFrame(apply); }
+    var bars = { l: ["v", "Resize the media panel"], r: ["v", "Resize the inspector"], t: ["h", "Resize the timeline"] };
+    Object.keys(bars).forEach(function (k) { var b = bars[k] = el("div", { className: "st-split " + bars[k][0], tabIndex: 0, title: bars[k][1] + " (double-click to reset)" }); b.setAttribute("role", "separator"); b.setAttribute("aria-label", b.title); b.setAttribute("aria-orientation", k === "t" ? "horizontal" : "vertical"); main.appendChild(b); });
+    function place() {
+      var off = special(), m = main.getBoundingClientRect(), c = mid.getBoundingClientRect(), w = low.getBoundingClientRect();
+      bars.l.hidden = off || !shown(left) || !left.offsetWidth; bars.r.hidden = off || !shown(right) || !right.offsetWidth; bars.t.hidden = off || !shown(low) || !shown(top);
+      if (off) return;
+      bars.l.style.left = left.getBoundingClientRect().right - m.left - 3 + "px"; bars.r.style.left = right.getBoundingClientRect().left - m.left - 4 + "px";
+      bars.t.style.left = c.left - m.left + "px"; bars.t.style.width = c.width + "px"; bars.t.style.top = w.top - m.top - 4 + "px";
+      bars.t.setAttribute("aria-valuenow", Math.round(w.height / Math.max(1, c.height) * 100));
+    }
+    function done() { save(); window.dispatchEvent(new Event("resize")); }
+    function now(k) { return k === "l" ? left.offsetWidth : k === "r" ? right.offsetWidth : low.offsetHeight; }
+    function go(k, px) { size[k] = k === "t" ? clamp(px / mid.clientHeight, .22, .78) : clamp(px, k === "l" ? 200 : 240, main.clientWidth * .42); soon(); }
+    Object.keys(bars).forEach(function (k) {
+      var b = bars[k], sign = k === "l" ? 1 : -1, at = 0, from = 0;
+      b.addEventListener("pointerdown", function (e) { if (e.button) return; e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); at = k === "t" ? e.clientY : e.clientX; from = now(k); b.classList.add("on"); });
+      b.addEventListener("pointermove", function (e) { if (b.classList.contains("on")) go(k, from + sign * ((k === "t" ? e.clientY : e.clientX) - at)); });
+      ["pointerup", "pointercancel"].forEach(function (n) { b.addEventListener(n, function () { if (!b.classList.contains("on")) return; b.classList.remove("on"); requestAnimationFrame(done); }); });
+      b.addEventListener("dblclick", function () { delete size[k]; clear(); apply(); done(); });
+      b.addEventListener("keydown", function (e) { var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d || (k === "t") !== /Up|Down/.test(e.key)) return; e.preventDefault(); e.stopPropagation(); go(k, now(k) + sign * d * 16); requestAnimationFrame(function () { requestAnimationFrame(done); }); });
+    });
+    root.classList.add("st-layout");
+    new ResizeObserver(soon).observe(main); new ResizeObserver(place).observe(low); new ResizeObserver(place).observe(mid);
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("fullscreenchange", soon); wide.addEventListener("change", soon); apply();
+    window.AmiyoLayout = { reset: function () { size = {}; clear(); apply(); done(); }, get: function () { return Object.assign({}, size); } };
+  })();
+
+  /* ---------- keys the menus promise that nothing answered: cut, new text, command palette, help, previous / next edit ---------- */
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, mod = e.ctrlKey || e.metaKey, press = function (id) { var b = $(id); if (b && !b.disabled) b.click(); };
+    if (e.defaultPrevented || (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) || ($("modalBackdrop") || {}).style?.display === "grid") return;
+    var run = mod && !e.altKey && !e.shiftKey && e.code === "KeyX" ? function () {
+          if (!(window.amiyoX ? window.amiyoX.sel() : []).length) return toast("Select a clip to cut");
+          document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "c", code: "KeyC", ctrlKey: true, bubbles: true, cancelable: true })); press("deleteBtn"); }
+      : mod && !e.altKey && !e.shiftKey && e.code === "KeyT" ? function () { press("addTextBtn"); }
+      : mod && !e.altKey && e.shiftKey && e.code === "KeyP" ? function () { window.openCommandPalette(); }
+      : !mod && !e.altKey && !e.shiftKey && e.key === "F1" ? function () { press("helpBtn"); }
+      : !mod && !e.altKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && (!t || t === document.body) ? function () { window.amiyoX && window.amiyoX.jumpPoint(e.key === "ArrowUp" ? -1 : 1, "cut"); } : null;
+    if (run) { e.preventDefault(); run(); }
+  });
+
   /* ---------- show Mac key names on a Mac ---------- */
   if (MAC) {
-    var mac = function (s) { return s.replace(/\bCtrl\s?\+\s?/g, "⌘").replace(/\bShift\s?\+\s?/g, "⇧").replace(/\bAlt\s?\+\s?/g, "⌥"); };
+    var mac = window.amiyoKeyText;
     document.addEventListener("pointerover", function (e) { var t = e.target.closest && e.target.closest("[title]"); if (t && /\b(Ctrl|Alt|Shift)\s?\+/.test(t.title)) t.title = mac(t.title); }, { passive: true });
     var fix = function () { document.querySelectorAll("#inspectorCol :is(kbd,.kbd),#modalBody :is(kbd,.kbd)").forEach(function (k) { if (!k.children.length && /\b(Ctrl|Alt|Shift)\s?\+/.test(k.textContent)) k.textContent = mac(k.textContent); }); }, ft = 0;
     ["inspectorCol", "modalBody"].forEach(function (id) { var n = $(id); if (n) new MutationObserver(function () { clearTimeout(ft); ft = setTimeout(fix, 150); }).observe(n, { childList: true, subtree: true }); }); fix();

@@ -10,7 +10,7 @@
 (function(){"use strict";
 var LS=window.AMIYO_LS; if(!LS||!LS.frames||LS.frames5) return; LS.frames5=true;
 [["film","Film strip"],["viewfinder","Viewfinder"],["scrap","Scrapbook"],["neon","Neon"]].forEach(function(x){ LS.frames.push(x); });
-var NEON={black:"#ff5500",white:"#ffffff",silver:"#ffbe9e",gold:"#ffb300",blue:"#ff9f6f"};
+var NEON={black:"#0095ff",white:"#ffffff",silver:"#9ed7ff",gold:"#ffb300",blue:"#6fc3ff"};
 function k(p){ return (p.frameSize==null?50:+p.frameSize)/50; }
 LS.padFns.push(function(p,dw,dh){ var f=p.frame, mn=Math.min(dw,dh), kk=k(p), b;
   if(f==="film"){ b=mn*.13*kk; return {l:b,r:b,t:b*.28,b:b*.28}; }
@@ -47,7 +47,7 @@ var LS=window.AMIYO_LS; if(!LS||!LS.padFns||LS.gb) return; LS.gb=true;
 LS.def("gbWidth",{label:"Gradient border",min:0,max:40,step:.5,unit:"",group:"Gradient border"});
 LS.def("gbAngle",{label:"Angle",min:0,max:360,unit:"°",group:"Gradient border"});
 LS.def("gbSpin",{label:"Spin speed",min:-360,max:360,unit:"°/s",group:"Gradient border"});
-var SETS=[["sunset","Sunset",["#ff512f","#f09819","#ffd200"]],["ocean","Ocean",["#ff5500","#ff5500"]],["rainbow","Rainbow",["#ff3b30","#ff9500","#ffd60a","#34c759","#ff5c0a","#bf5af2","#ff3b30"]],["pink","Pink-violet",["#ff4ecd","#ff925c"]],["gold","Gold",["#fff1a8","#d4a017","#fff1a8"]],["mint","Mint",["#38ef7d","#11998e"]]];
+var SETS=[["sunset","Sunset",["#ff512f","#f09819","#ffd200"]],["ocean","Ocean",["#00c6ff","#0072ff"]],["rainbow","Rainbow",["#ff3b30","#ff9500","#ffd60a","#34c759","#0a80ff","#bf5af2","#ff3b30"]],["pink","Pink-violet",["#ff4ecd","#ff925c"]],["gold","Gold",["#fff1a8","#d4a017","#fff1a8"]],["mint","Mint",["#38ef7d","#11998e"]]];
 LS.gbSets=SETS;
 LS.meshTests.push(function(p){ return +p.gbWidth>0; });
 LS.padFns.push(function(p){ var w=+p.gbWidth||0; if(w<=0) return null; var W=(window.canvas&&canvas.width)||1920, e=w*W/1000*.7+3; return {l:e,t:e,r:e,b:e}; });
@@ -176,7 +176,7 @@ var LS=window.AMIYO_LS; if(!LS||LS.looks) return; var X=window.AMIYO_PIPX;
 function ar(c){ var a=null; try{ a=getAsset(c.assetId); }catch(e){} var w=a&&(a.width||a.videoWidth), h=a&&(a.height||a.videoHeight); return (w>0&&h>0)?w/h:16/9; }
 function circ(c){ var r=ar(c); return r>=1?{w:1/r,h:1}:{w:1,h:r}; }
 var LOOKS=[
- {id:"react",name:"Reaction cam",note:"Round face bubble, bottom right, spinning colour ring.",pos:{x:.84,y:.74,scale:.26,rotation:0},shape:"ellipse",circle:true,pip:{border:0,glow:0,shadow:true},ls:{gbWidth:6,gbSpin:70,gbColors:["#ff4ecd","#ff925c","#ff5500","#ff4ecd"]}},
+ {id:"react",name:"Reaction cam",note:"Round face bubble, bottom right, spinning colour ring.",pos:{x:.84,y:.74,scale:.26,rotation:0},shape:"ellipse",circle:true,pip:{border:0,glow:0,shadow:true},ls:{gbWidth:6,gbSpin:70,gbColors:["#ff4ecd","#5ce4ff","#00d4ff","#ff4ecd"]}},
  {id:"news",name:"News",note:"Broadcast monitor top right, leaning in slightly.",pos:{x:.79,y:.3,scale:.36,rotation:0},shape:null,pip:{border:0,glow:0,shadow:true},ls:{frame:"tv",frameColor:"black",swivelY:-12,depth:60}},
  {id:"vlog",name:"Vlog",note:"Rounded window bottom left with a white edge, tilted a little.",pos:{x:.21,y:.77,scale:.3,rotation:-3},shape:"rr:18",pip:{border:1.4,color:"#ffffff",glow:0,shadow:true,radius:18},ls:{}},
  {id:"cine",name:"Cinema",note:"Big floating screen, turned in 3D with a glossy floor reflection and gold edge.",pos:{x:.5,y:.4,scale:.62,rotation:0},shape:"rr:3",pip:{border:0,glow:0,shadow:true,radius:3},ls:{swivelY:-22,tiltX:5,depth:45,refl:50,reflLen:42,reflGap:2,gbWidth:2,gbColors:["#fff1a8","#d4a017","#fff1a8"]}}];
@@ -350,8 +350,8 @@ try{ window.AMIYO_EDITOR_BUILD="ls-step15-flip"; }catch(e){}
 var LS=window.AMIYO_LS; if(!LS||!LS.srcAdd||LS.duo) return; LS.duo=true;
 LS.def("duo",{label:"Duotone",min:0,max:100,unit:"%",group:"Duotone / tint"});
 LS.def("tint",{label:"Tint",min:0,max:100,unit:"%",group:"Duotone / tint"});
-var DU=[["sunset","Sunset","#1b0a3c","#ffb347"],["teal","Teal & orange","#49200b","#ffb86b"],["noir","Noir blue","#05070f","#ffbf9f"],["sepia","Sepia","#2b1a0a","#f4d9a8"],["neon","Neon","#ff2bd6","#ff5500"],["term","Terminal","#001a00","#39ff14"]];
-var TI=[["warm","Warm","#ff9a3c"],["cool","Cool","#ff864a"],["green","Green","#46d68a"],["rose","Rose","#ff5fa2"]];
+var DU=[["sunset","Sunset","#1b0a3c","#ffb347"],["teal","Teal & orange","#0b3f49","#ffb86b"],["noir","Noir blue","#05070f","#9fc7ff"],["sepia","Sepia","#2b1a0a","#f4d9a8"],["neon","Neon","#ff2bd6","#00d4ff"],["term","Terminal","#001a00","#39ff14"]];
+var TI=[["warm","Warm","#ff9a3c"],["cool","Cool","#4ab4ff"],["green","Green","#46d68a"],["rose","Rose","#ff5fa2"]];
 LS.duoSets=DU; LS.tintSets=TI;
 function rgb(h,d){ h=String(h||d||"#000000"); var m=/^#?([0-9a-f]{6})/i.exec(h)||/^#?([0-9a-f]{6})/i.exec(d); var n=parseInt(m[1],16); return [n>>16,(n>>8)&255,n&255]; }
 LS.srcAdd({id:"duo",prio:50,on:function(p){ return +p.duo>0||+p.tint>0; },run:function(S,p){ var d=S.g.getImageData(0,0,S.w,S.h), a=d.data, da=(+p.duo||0)/100, ta=(+p.tint||0)/100, A=rgb(p.duoA,"#1b0a3c"), B=rgb(p.duoB,"#ffb347"), C=rgb(p.tintC,"#ff9a3c");
@@ -484,7 +484,7 @@ function wire(){ var mb=document.getElementById("modalBody"); if(!mb||mb.__lsr) 
   if(k==="sel"){ var c=find(); if(c){ selectedClipId=c.id; try{ setCurrentTime(c.start+.01); }catch(_){} try{ renderAll(); }catch(_){} closeModal(); LS.open(); } }
   else if(k==="rst"){ var c2=find(); if(c2){ X.change("Reset layer effects",function(){ return LS.resetClip(c2)?undefined:false; }); LS.report(); } }
   else if(k==="all"){ if(Date.now()-armed>4000){ armed=Date.now(); b.textContent="Tap again to reset ALL"; return; } armed=0; LS.resetAll(); LS.report(); }
-  else if(k==="copy"){ var tx=LS.reportText(); try{ navigator.clipboard.writeText(tx); X.toast("Report copied"); }catch(_){ X.toast("Could not copy"); } } }); }
+  else if(k==="copy"){ var tx=LS.reportText(); navigator.clipboard.writeText(tx).then(function(){ X.toast("Report copied"); },function(){ X.toast("Could not copy"); }); } }); }
 LS.report=function(){ openModal("Layer report",html()); wire(); };
 LS.sections.push({id:"s19",render:function(){ var R=rows().filter(function(r){ return r.sum.list.length; }).length; return '<h5>Layer report</h5><div class="chips"><button data-s="s19" data-a="rep">Layer report… ('+R+' with effects)</button><button data-s="s19" data-a="all">Reset all layers</button></div>'; },
   click:function(a){ if(a==="rep") LS.report(); else if(a==="all"){ if(Date.now()-armed>4000){ armed=Date.now(); X.toast("Tap “Reset all layers” again within 4 seconds to confirm"); return; } armed=0; LS.resetAll(); } }});
@@ -499,7 +499,7 @@ try{ window.AMIYO_EDITOR_BUILD="ls-step19-report"; }catch(e){}
    and shows a pass/fail list. It runs by itself once after the editor starts (silent unless something fails), or open it from Layer Studio or the PiP+ menu. It never touches your project. */
 (function(){"use strict";
 var LS=window.AMIYO_LS; if(!LS||LS.selfTest) return; var X=window.AMIYO_PIPX; LS.version="1.0 (20 steps)";
-function mkSrc(sq){ var c=document.createElement("canvas"); c.width=320; c.height=180; var g=c.getContext("2d"); if(sq==null){ var gr=g.createLinearGradient(0,0,320,180); gr.addColorStop(0,"#e33"); gr.addColorStop(.5,"#3c3"); gr.addColorStop(1,"#ee7133"); g.fillStyle=gr; g.fillRect(0,0,320,180); g.fillStyle="#fff"; g.fillRect(40,30,80,60); g.fillStyle="#000"; g.fillRect(200,90,70,50); } else { g.fillStyle="#000"; g.fillRect(0,0,320,180); g.fillStyle="#fff"; g.fillRect(sq,70,40,40); } return c; }
+function mkSrc(sq){ var c=document.createElement("canvas"); c.width=320; c.height=180; var g=c.getContext("2d"); if(sq==null){ var gr=g.createLinearGradient(0,0,320,180); gr.addColorStop(0,"#e33"); gr.addColorStop(.5,"#3c3"); gr.addColorStop(1,"#3333ee"); g.fillStyle=gr; g.fillRect(0,0,320,180); g.fillStyle="#fff"; g.fillRect(40,30,80,60); g.fillStyle="#000"; g.fillRect(200,90,70,50); } else { g.fillStyle="#000"; g.fillRect(0,0,320,180); g.fillStyle="#fff"; g.fillRect(sq,70,40,40); } return c; }
 function paint(ls,o){ o=o||{}; var W=640,H=360; canvas.width=W; canvas.height=H; ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); ctx.fillStyle="#808080"; ctx.fillRect(0,0,W,H);
   var clip=Object.assign({id:"lstest",kind:"video",start:0,duration:10,x:.5,y:.4,scale:.5,ls:ls},o.clip||{}); currentTime=o.t==null?1:o.t; window.__amiyoPaintVideoClip({id:"lstest-track"},o.src||mkSrc(),clip,W,H); var rc=paint.__rc||(paint.__rc=document.createElement("canvas")); rc.width=W; rc.height=H; var rg=rc.getContext("2d",{willReadFrequently:true}); rg.drawImage(canvas,0,0); return rg.getImageData(0,0,W,H); }
 function px(d,x,y){ var i=(y*d.width+x)*4; return [d.data[i],d.data[i+1],d.data[i+2]]; }
@@ -552,7 +552,7 @@ var T=window.AMIYO_TEXT; if(!T||!T.styles) return;
 var S="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", I="Impact,Haettenschweiler,'Arial Black',sans-serif", SR="Georgia,'Times New Roman',serif", MO="'Courier New',Courier,monospace", BR="'Brush Script MT','Segoe Script',cursive";
 [
  {id:"neonpink",label:"Neon pink",txt:"NEON",up:1,sz:10,w:800,f:S,color:"#ffe6fb",stroke:"#ff2bd6",sw:4,shadow:1,shc:"#ff2bd6",shb:40,y:.5,anim:"pop"},
- {id:"neoncyan",label:"Neon cyan",txt:"NEON",up:1,sz:10,w:800,f:S,color:"#e6ffff",stroke:"#ff6518",sw:4,shadow:1,shc:"#ff6518",shb:40,y:.5,anim:"pop"},
+ {id:"neoncyan",label:"Neon cyan",txt:"NEON",up:1,sz:10,w:800,f:S,color:"#e6ffff",stroke:"#18e4ff",sw:4,shadow:1,shc:"#18e4ff",shb:40,y:.5,anim:"pop"},
  {id:"gold",label:"Gold",txt:"Gold title",sz:9,w:900,f:SR,color:"#ffd76a",stroke:"#7a5200",sw:5,shadow:1,y:.5,anim:"fade"},
  {id:"typewriter",label:"Typewriter",txt:"Dear diary,",sz:5,w:500,f:MO,color:"#f1ece2",y:.5,anim:"fade"},
  {id:"handnote",label:"Handwritten",txt:"Remember this",sz:9,w:600,f:BR,color:"#fff6c8",shadow:1,y:.5,anim:"slide"},
@@ -564,13 +564,13 @@ var S="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", I="Impact,Haettens
  {id:"outlineonly",label:"Outline",txt:"OUTLINE",up:1,sz:12,w:900,f:I,color:"#101418",stroke:"#ffffff",sw:5,y:.5,anim:"pop"},
  {id:"thirdname",label:"Name tag",txt:"Name Surname",sz:5,w:700,f:S,color:"#ffffff",bg:"#4a2817",bgo:.95,y:.86,anim:"slide"},
  {id:"retrowave",label:"Retro wave",txt:"RETRO",up:1,sz:11,w:900,f:I,color:"#ffd1f5",stroke:"#7a2fff",sw:6,shadow:1,shc:"#ff2bd6",shb:30,y:.5,anim:"pop"},
- {id:"icegloss",label:"Ice",txt:"Frozen",sz:10,w:800,f:S,color:"#eaf8ff",stroke:"#d85311",sw:3,shadow:1,shc:"#ffaa7f",shb:30,y:.5,anim:"fade"},
+ {id:"icegloss",label:"Ice",txt:"Frozen",sz:10,w:800,f:S,color:"#eaf8ff",stroke:"#1185d8",sw:3,shadow:1,shc:"#7fcaff",shb:30,y:.5,anim:"fade"},
  {id:"fireglow",label:"Fire",txt:"BURN",up:1,sz:12,w:900,f:I,color:"#fff1b0",stroke:"#d84315",sw:4,shadow:1,shc:"#ff6d00",shb:36,y:.5,anim:"pop"},
  {id:"comic-pow",label:"Comic pow",txt:"POW!",up:1,sz:13,w:900,f:I,color:"#ffe600",stroke:"#111111",sw:9,shadow:1,y:.5,anim:"pop"},
  {id:"stencil",label:"Stencil",txt:"STENCIL",up:1,sz:9,w:900,f:MO,color:"#e7e8ec",stroke:"#111111",sw:3,y:.5,anim:"slide"},
  {id:"pastelbox",label:"Pastel box",txt:"Soft note",sz:6,w:700,f:S,color:"#40304f",bg:"#ffd9ec",bgo:1,y:.5,anim:"slide"},
  {id:"greenbox",label:"Green label",txt:"Eco friendly",sz:5,w:800,f:S,color:"#ffffff",bg:"#1f9d55",bgo:1,y:.82,anim:"slide"},
- {id:"bluebox",label:"Blue label",txt:"Information",sz:5,w:800,f:S,color:"#ffffff",bg:"#ff691e",bgo:1,y:.82,anim:"slide"},
+ {id:"bluebox",label:"Blue label",txt:"Information",sz:5,w:800,f:S,color:"#ffffff",bg:"#1e74ff",bgo:1,y:.82,anim:"slide"},
  {id:"cinemaglow",label:"Cinema glow",txt:"THE END",up:1,sz:8,w:300,f:SR,color:"#f1ece2",shadow:1,shc:"#ffb454",shb:24,y:.5,anim:"fade"},
  {id:"red-marker",label:"Red marker",txt:"Look here",sz:8,w:700,f:BR,color:"#ff4d4d",stroke:"#ffffff",sw:3,shadow:1,y:.5,anim:"pop"},
  {id:"goldfoil",label:"Gold foil",txt:"PREMIUM",up:1,sz:9,w:800,f:SR,color:"#ffe08a",stroke:"#8a5a00",sw:3,shadow:1,shc:"#ffcf5a",shb:18,y:.5,anim:"fade"},
@@ -581,18 +581,18 @@ var S="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", I="Impact,Haettens
  {id:"bigquote",label:"Big quote",txt:"“Say something\\nmemorable.”",sz:7,w:600,f:SR,color:"#ffffff",shadow:1,y:.5,anim:"fade"},
  {id:"yellow-sub",label:"Yellow subtitle",txt:"Subtitle here",sz:5,w:800,f:S,color:"#ffe14d",stroke:"#000000",sw:3,shadow:0,y:.86,anim:"fade"},
  {id:"pink-pop",label:"Pink pop",txt:"WOW!",up:1,sz:10,w:900,f:S,color:"#ffffff",stroke:"#ff4fa3",sw:4,shadow:1,shc:"#ff4fa3",shb:30,y:.5,anim:"pop"},
- {id:"ice-blue",label:"Ice blue",txt:"COOL DOWN",up:1,sz:9,w:800,f:S,color:"#e6f7ff",shadow:1,shc:"#ff884d",shb:34,y:.5,anim:"fade"},
+ {id:"ice-blue",label:"Ice blue",txt:"COOL DOWN",up:1,sz:9,w:800,f:S,color:"#e6f7ff",shadow:1,shc:"#4db5ff",shb:34,y:.5,anim:"fade"},
  {id:"orange-tag",label:"Orange tag",txt:"NEW",up:1,sz:5,w:900,f:S,color:"#1a0c03",bg:"#ff7a3d",bgo:1,y:.12,anim:"slide"},
  {id:"white-caption",label:"White on black",txt:"Caption text",sz:5,w:700,f:S,color:"#ffffff",bg:"#000000",bgo:.75,y:.88,anim:"fade"},
  {id:"retro-gold",label:"Retro gold",txt:"Retro Night",sz:9,w:800,f:SR,color:"#ffd36b",stroke:"#7a2e00",sw:3,shadow:1,y:.5,anim:"pop"},
  {id:"mint-tag",label:"Mint tag",txt:"FRESH",up:1,sz:5,w:900,f:S,color:"#073b2a",bg:"#7dffc4",bgo:1,y:.12,anim:"slide"},
  {id:"purple-label",label:"Purple label",txt:"Featured",sz:5,w:800,f:S,color:"#ffffff",bg:"#7c3aed",bgo:1,y:.82,anim:"slide"},
- {id:"sky-label",label:"Sky label",txt:"Did you know?",sz:5,w:800,f:S,color:"#3d1806",bg:"#ffaa7f",bgo:1,y:.82,anim:"slide"},
+ {id:"sky-label",label:"Sky label",txt:"Did you know?",sz:5,w:800,f:S,color:"#062b3d",bg:"#7fd4ff",bgo:1,y:.82,anim:"slide"},
  {id:"rose-script",label:"Rose script",txt:"With love",sz:9,w:400,f:SR,color:"#ffd6e3",shadow:1,shc:"#ff4f8b",shb:22,y:.5,anim:"fade"},
  {id:"gold-caps",label:"Gold caps",txt:"LUXURY",up:1,sz:8,w:700,f:SR,color:"#f3d27a",shadow:1,shc:"#000000",shb:10,y:.5,anim:"fade"},
  {id:"chalk",label:"Chalk white",txt:"Today's plan",sz:7,w:500,f:S,color:"#f2f2ee",stroke:"#9a9a94",sw:1,shadow:0,y:.5,anim:"fade"},
  {id:"alert-red",label:"Alert red",txt:"WARNING",up:1,sz:8,w:900,f:S,color:"#ffffff",bg:"#e53935",bgo:1,y:.5,anim:"pop"},
- {id:"blue-glow",label:"Blue glow",txt:"FUTURE",up:1,sz:9,w:800,f:S,color:"#e8f4ff",shadow:1,shc:"#ff742f",shb:40,y:.5,anim:"fade"},
+ {id:"blue-glow",label:"Blue glow",txt:"FUTURE",up:1,sz:9,w:800,f:S,color:"#e8f4ff",shadow:1,shc:"#2f86ff",shb:40,y:.5,anim:"fade"},
  {id:"sunny-pop",label:"Sunny pop",txt:"HELLO!",up:1,sz:10,w:900,f:S,color:"#fff176",stroke:"#e65100",sw:4,shadow:1,y:.5,anim:"pop"},
  {id:"soft-shadow",label:"Soft shadow",txt:"Simple & clean",sz:7,w:600,f:S,color:"#ffffff",shadow:1,shc:"#000000",shb:30,y:.5,anim:"fade"}
 ].forEach(function(s){ if(!T.styles.some(function(x){ return x.id===s.id; })) T.styles.push(s); });
@@ -1038,6 +1038,7 @@ try{ window.AMIYO_EDITOR_BUILD="ls-step57-more-sfx"; }catch(e){}
   window.__amiyoXCodec="";
   var FORMATS=[
     {id:"mp4",label:"MP4 · H.264",tip:"Plays almost everywhere: phones, WhatsApp, social sites, Premiere, Windows and Mac.",c:["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1.42E01E","video/mp4;codecs=avc1","video/mp4"]},
+    {id:"hevc",label:"MP4 · H.265 (HEVC)",tip:"About 40% smaller than H.264 at the same quality. Plays on recent iPhones, Macs, Android phones and TVs; some websites and older PCs cannot open it.",c:["video/mp4;codecs=hvc1.1.6.L93.B0,mp4a.40.2","video/mp4;codecs=hvc1.1.6.L93.B0","video/mp4;codecs=hvc1"]},
     {id:"vp9",label:"WebM · VP9",tip:"Smaller files at the same quality. Plays in browsers and VLC; some editors and Apple devices may not open it.",c:["video/webm;codecs=vp9,opus","video/webm;codecs=vp9"]},
     {id:"vp8",label:"WebM · VP8",tip:"Older WebM. Works in browsers; bigger than VP9.",c:["video/webm;codecs=vp8,opus","video/webm;codecs=vp8"]},
     {id:"av1",label:"WebM · AV1",tip:"Newest and smallest, but slow to encode and not supported everywhere.",c:["video/webm;codecs=av01,opus","video/webm;codecs=av01","video/mp4;codecs=av01"]}
@@ -1083,8 +1084,9 @@ try{ window.AMIYO_EDITOR_BUILD="ls-step57-more-sfx"; }catch(e){}
   var pd=window.amiyoExportDone;
   window.amiyoExportDone=function(){ try{ (window.__amiyoXAChain||[]).forEach(function(n){ try{ n.disconnect(); }catch(e){} }); window.__amiyoXAChain=null; }catch(e){ window.__swl&&window.__swl(e); } return typeof pd==="function"?pd.apply(this,arguments):undefined; };
   function $(i){ return document.getElementById(i); }
-  var BR=[[0,"Auto"],[96e3,"96 kbps"],[128e3,"128 kbps"],[192e3,"192 kbps"],[256e3,"256 kbps"]];
-  var LD=[["off","Off",null,"Sound is exported exactly as it is mixed."],["limit","Limit peaks",{limit:true,gain:1},"Keeps peaks under about −3 dB so loud parts do not distort."],["loud","Louder (+6 dB)",{limit:true,gain:2},"Doubles the volume, then limits peaks. Good for quiet recordings."]];
+  var BR=[[0,"Auto"],[96e3,"96 kbps"],[128e3,"128 kbps"],[192e3,"192 kbps"],[256e3,"256 kbps"],[320e3,"320 kbps"]];
+  var LD=[["off","Off",null,"Sound is exported exactly as it is mixed."],["limit","Limit peaks",{limit:true,gain:1},"Keeps peaks under about −3 dB so loud parts do not distort."],["loud","Louder (+6 dB)",{limit:true,gain:2},"Doubles the volume, then limits peaks. Good for quiet recordings."],
+    ["yt","YouTube · Spotify (−14 LUFS)",{lufs:-14,limit:true,gain:1},"Measures the whole video and sets it to the level these services play at, with peaks held under −1.5 dB."],["pod","Podcast · Apple (−16 LUFS)",{lufs:-16,limit:true,gain:1},"The usual level for speech and podcasts, with peaks held under −1.5 dB."],["tv","TV broadcast (−23 LUFS)",{lufs:-23,limit:true,gain:1},"The European broadcast level (EBU R128). It sounds quiet next to online videos."]];
   function inject(){
     var snd=$("expSound"); if(!snd||$("expAudio")) return;
     window.__amiyoXAbps=0; window.__amiyoXAudio=null;
@@ -3725,6 +3727,49 @@ f();document.addEventListener('DOMContentLoaded',f);setTimeout(f,1500);})();
 (function(){
 "use strict";
 if(window.amiyoFastExport) return;
+/* Loudness as streaming services measure it (ITU-R BS.1770: K-weighted, gated), and a look-ahead peak limiter that never lets a sample past the ceiling. */
+window.amiyoLoud=(function(){
+  function shelf(sr){ var f=1681.974450955533,G=3.999843853973347,Q=.7071752369554196,K=Math.tan(Math.PI*f/sr),V=Math.pow(10,G/20),B=Math.pow(V,.4996667741545416),a=1+K/Q+K*K; return [(V+B*K/Q+K*K)/a,2*(K*K-V)/a,(V-B*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]; }
+  function high(sr){ var f=38.13547087602444,Q=.5003270373238773,K=Math.tan(Math.PI*f/sr),a=1+K/Q+K*K; return [1,-2,1,2*(K*K-1)/a,(1-K/Q+K*K)/a]; }
+  function Meter(sr){ this.a=shelf(sr); this.b=high(sr); this.st=[new Float64Array(8),new Float64Array(8)]; this.hop=Math.round(sr*.1); this.n=0; this.sum=0; this.e=[]; }
+  Meter.prototype.push=function(ch){
+    var N=ch[0].length, A=this.a, B=this.b, at=0;
+    while(at<N){
+      var to=Math.min(N,at+this.hop-this.n), acc=0;
+      for(var q=0;q<2;q++){ var x=ch[q], z=this.st[q], x1=z[0],x2=z[1],y1=z[2],y2=z[3],u1=z[4],u2=z[5],v1=z[6],v2=z[7];
+        for(var i=at;i<to;i++){ var s=x[i], y=A[0]*s+A[1]*x1+A[2]*x2-A[3]*y1-A[4]*y2; x2=x1;x1=s;y2=y1;y1=y; var v=y-2*u1+u2-B[3]*v1-B[4]*v2; u2=u1;u1=y;v2=v1;v1=v; acc+=v*v; }
+        z[0]=x1;z[1]=x2;z[2]=y1;z[3]=y2;z[4]=u1;z[5]=u2;z[6]=v1;z[7]=v2; }
+      this.sum+=acc; this.n+=to-at; at=to; if(this.n>=this.hop){ this.e.push(this.sum/this.hop); this.sum=0; this.n=0; }
+    }
+  };
+  Meter.prototype.silence=function(n){ var z=new Float32Array(n); this.push([z,z]); };
+  Meter.prototype.value=function(){
+    var e=this.e.slice(), b=[], i, L=function(m){ return -.691+10*Math.log10(m); }, avg=function(l){ return l.reduce(function(p,c){ return p+c; },0)/l.length; };
+    if(!e.length&&this.n) e=[this.sum/this.n];
+    if(e.length<4){ var one=e.length?avg(e):0; return one>0&&L(one)>-70?L(one):-Infinity; }
+    for(i=3;i<e.length;i++) b.push((e[i]+e[i-1]+e[i-2]+e[i-3])/4);
+    b=b.filter(function(m){ return m>0&&L(m)>-70; }); if(!b.length) return -Infinity;
+    var rel=L(avg(b))-10; b=b.filter(function(m){ return L(m)>rel; }); return L(avg(b));
+  };
+  /* gain, then limiting. Works on planar data (left then right) handed over in pieces; the last 10 ms of each piece waits for the next one. */
+  function Finish(sr,gain,ceil){ this.g=gain; this.c=ceil; this.L=Math.round(sr*.005); this.rel=1-Math.exp(-1/(sr*.12)); this.r=1; this.hold=new Float32Array(0); this.box=new Float32Array(this.L).fill(1); this.bi=0; this.bs=this.L; }
+  Finish.prototype.push=function(d,n,last){
+    var W=this.L, h=this.hold.length/2, m=h+n, l=new Float32Array(m+(last?W:0)), r=new Float32Array(l.length), g=this.g, i;
+    l.set(this.hold.subarray(0,h)); r.set(this.hold.subarray(h)); for(i=0;i<n;i++){ l[h+i]=d[i]*g; r[h+i]=d[n+i]*g; }
+    var need=new Float32Array(l.length), c=this.c; for(i=0;i<l.length;i++){ var p=Math.max(Math.abs(l[i]),Math.abs(r[i])); need[i]=p>c?c/p:1; }
+    var out=Math.max(0,l.length-W), o=new Float32Array(out*2), dq=new Int32Array(l.length+1), a=0, b=0, nx=0;
+    for(i=0;i<out;i++){
+      for(;nx<=i+W-1&&nx<l.length;nx++){ while(b>a&&need[dq[b-1]]>=need[nx]) b--; dq[b++]=nx; }
+      while(dq[a]<i) a++;
+      var t=need[dq[a]]; this.r=t<this.r?t:this.r+(t-this.r)*this.rel;
+      this.bs+=this.r-this.box[this.bi]; this.box[this.bi]=this.r; this.bi=(this.bi+1)%W;
+      var k=Math.min(1,this.bs/W); o[i]=Math.max(-c,Math.min(c,l[i]*k)); o[out+i]=Math.max(-c,Math.min(c,r[i]*k));
+    }
+    var left=l.length-out; this.hold=new Float32Array(left*2); this.hold.set(l.subarray(out)); this.hold.set(r.subarray(out),left);
+    return o;
+  };
+  return {Meter:Meter,Finish:Finish};
+})();
 /* ---- file writers: WebM (VP8/VP9 + Opus) and MP4 (H.264 + AAC). Encoded pieces go in; one finished file (a Blob) comes out. ---- */
   var MUX=(function(){
     var BATCH=32*1048576;
@@ -3870,7 +3915,7 @@ if(window.amiyoFastExport) return;
       var vsz=V.map(function(x){ return x.ref.n; }), asz=A.map(function(x){ return x.ref.n; });
       var total=0; order.forEach(function(x){ total+=(x.t?asz[x.i]:vsz[x.i]); });
       var big=total>3.5e9;
-      var ftyp=box("ftyp",[ascii("isom"),u32(512),ascii("isom"),ascii("iso2"),ascii("avc1"),ascii("mp41")]);
+      var ftyp=box("ftyp",[ascii("isom"),u32(512),ascii("isom"),ascii("iso2"),ascii(o.vcodec==="hevc"?"hvc1":"avc1"),ascii("mp41")]);
       var UD=udtaBox();
       var build=function(base){
         var vo=new Array(V.length), ao=new Array(A.length), pos=base;
@@ -3884,7 +3929,7 @@ if(window.amiyoFastExport) return;
         var mvDur=Math.max(1,Math.round(Math.max(vdurTot/VTS,A.length?adurTot/ATS:0)*1000));
         var syncs=[]; V.forEach(function(x,i){ if(x.key) syncs.push(i+1); });
         var stblV=box("stbl",[
-          full("stsd",0,0,[u32(1),box("avc1",[zeros(6),u16(1),zeros(16),u16(o.w),u16(o.h),u32(0x00480000),u32(0x00480000),u32(0),u16(1),zeros(32),u16(0x18),u16(0xFFFF),box("avcC",this.vdesc)].concat(this.cs?[box("colr",[ascii("nclx"),u16(this.cs.p),u16(this.cs.t),u16(this.cs.m),new Uint8Array([this.cs.fr?128:0])])]:[]))]),
+          full("stsd",0,0,[u32(1),box(o.vcodec==="hevc"?"hvc1":"avc1",[zeros(6),u16(1),zeros(16),u16(o.w),u16(o.h),u32(0x00480000),u32(0x00480000),u32(0),u16(1),zeros(32),u16(0x18),u16(0xFFFF),box(o.vcodec==="hevc"?"hvcC":"avcC",this.vdesc)].concat(this.cs?[box("colr",[ascii("nclx"),u16(this.cs.p),u16(this.cs.t),u16(this.cs.m),new Uint8Array([this.cs.fr?128:0])])]:[]))]),
           stts(vdur),full("stss",0,0,[u32(syncs.length)].concat(syncs.map(u32))),stsc(V.length),stsz(vsz),co(vo)]);
         var trakV=box("trak",[full("tkhd",0,3,[u32(0),u32(0),u32(1),u32(0),u32(mvDur),zeros(8),u16(0),u16(0),u16(0),u16(0),MATRIX,u32(o.w*65536),u32(o.h*65536)]),
           box("mdia",[full("mdhd",0,0,[u32(0),u32(0),u32(VTS),u32(vdurTot),u16(0x55C4),u16(0)]),
@@ -4201,7 +4246,6 @@ if(window.amiyoFastExport) return;
   function soundParts(sp){
     /* returns {list, why}: every clip that makes sound in this range, or the reason the fast way cannot copy the sound exactly */
     var list=[], why="", anySolo=project.tracks.some(function(t){ return t.kind==="audio"&&t.solo; });
-    var lim=project.settings&&project.settings.limiter; if(lim&&typeof lim==="object"&&lim.on) why="the master limiter is on";
     project.tracks.forEach(function(t){
       if(t.kind==="audio"){ if(t.muted||t.hidden||(anySolo&&!t.solo)) return; }
       else if(t.kind==="video"){ if(t.muted||t.hidden||anySolo) return; }
@@ -4212,10 +4256,7 @@ if(window.amiyoFastExport) return;
         if(t.kind==="audio"&&a.type!=="audio"&&a.type!=="video") return;   /* Detach Audio puts the video file's own sound on a sound track: it must be mixed in, not skipped */
         if(t.kind==="video"){ if(a.type!=="video") return; if((c.volume==null?1:c.volume)<=0) return; }
         if(c.volume===0&&!(c.volumeKeyframes&&c.volumeKeyframes.length)) return;
-        if(Math.abs((c.speed||1)-1)>.001) why=why||"a clip with sound has its speed changed";
-        else if(c.reverse) why=why||"a clip with sound plays backwards";
-        else if(c.eqFx||c.roomFx||c.deessFx||c.cleanFx||c.voiceFx) why=why||"a clip uses an audio effect";
-        else if(t.kind==="audio"&&t.duck) why=why||"a sound track uses ducking";   /* export plan 2026-11b step 4: track pan is now mixed exactly in the fast export, so a panned track no longer drops the export to the real-time recorder */
+        /* speed changes, reversed sound, audio effects, ducking and the limiter are all mixed offline now (see mixSegment), so none of them drops the export to the real-time recorder, which lost pictures */
         list.push({c:c,t:t,a:a});
       });
     });
@@ -4227,6 +4268,7 @@ if(window.amiyoFastExport) return;
     var area=w*h, hi=area<=921600?"avc1.64001F":(area<=2073600?(fps>45?"avc1.64002A":"avc1.640028"):(area<=8294400?"avc1.640033":"avc1.640034"));
     return [hi,"avc1.4D4028","avc1.42E028","avc1.42E01F"];
   }
+  function hevcCodec(w,h,fps){ var a=w*h; return "hvc1.1.6.L"+(a<=983040?93:a<=2228224?(fps>30?123:120):a<=8912896?(fps>30?153:150):183)+".B0"; }
   function av1Codec(w,h){ var a=w*h; return a<=2359296?"av01.0.08M.08":(a<=8912896?"av01.0.12M.08":"av01.0.16M.08"); }
   function vp9Codec(w,h){ var a=w*h; return a<=921600?"vp09.00.31.08":(a<=2073600?"vp09.00.40.08":(a<=8294400?"vp09.00.50.08":"vp09.00.60.08")); }
   async function vOK(cfg0){
@@ -4249,11 +4291,13 @@ if(window.amiyoFastExport) return;
     var base={width:w,height:h,bitrate:bps,framerate:fps};
     for(var k=0;k<order.length;k++){
       if(order[k]==="mp4"){
-        var cs=avcCodecs(w,h,fps), vc=null, i;
+        var cs=avcCodecs(w,h,fps), vc=null, i, hv=/hvc1|hev1/.test(want);
+        if(hv) vc=await vOK(Object.assign({},base,{codec:hevcCodec(w,h,fps),hevc:{format:"hevc"}}));
+        var isH=!!vc; if(hv&&!vc){ try{ say("H.265 is not available on this device for this size, so H.264 is used instead",6000); }catch(e){} }
         for(i=0;i<cs.length&&!vc;i++) vc=await vOK(Object.assign({},base,{codec:cs[i],avc:{format:"avc"}}));
         if(!vc) continue;
         var ac=null; if(needA){ ac=await aOK({codec:"mp4a.40.2",sampleRate:SR,numberOfChannels:CH,bitrate:abps,aac:{format:"aac"}}); if(!ac) continue; }
-        return {fmt:"mp4",v:vc,a:ac,vk:"avc",ak:"aac"};
+        return {fmt:"mp4",v:vc,a:ac,vk:isH?"hevc":"avc",ak:"aac"};
       }else{
         var use8=/vp8/.test(want)&&!/vp9/.test(want), useA=/av01|av1/.test(want), codecs=useA?["av01","vp09","vp8"]:(use8?["vp8","vp09"]:["vp09","vp8"]), vc2=null, vk="vp9";
         for(i=0;i<codecs.length&&!vc2;i++){
@@ -4282,28 +4326,98 @@ if(window.amiyoFastExport) return;
     })();
     decodeCache.set(a.id,p); return p;
   }
-  async function mixSegment(parts,s0,s1,loud){
+  /* Change speed without changing pitch, like the preview does (WSOLA: overlapping short pieces, each one slid to where it lines up best with the last).
+     Returns the part [off, off+len) of buf, played at `speed`, backwards if asked. */
+  window.amiyoStretch=function(buf,off,len,speed,back){
+    var sr=buf.sampleRate, ch=Math.min(2,buf.numberOfChannels), i0=Math.max(0,Math.round(off*sr)), i1=Math.min(buf.length,Math.round((off+len)*sr)), m=i1-i0, q, i, k;
+    if(m<2) return null;
+    var src=[]; for(q=0;q<ch;q++){ var part=buf.getChannelData(q).slice(i0,i1); if(back) part.reverse(); src.push(part); }
+    var n=Math.max(1,Math.round(m/speed)), out=new AudioBuffer({numberOfChannels:ch,length:n,sampleRate:sr});
+    if(Math.abs(speed-1)<.001){ for(q=0;q<ch;q++) out.copyToChannel(src[q].subarray(0,n),q); return out; }
+    var F=Math.round(sr*.042)&~1, H=F>>1, R=Math.round(sr*.011), mono=src[0], win=new Float32Array(F), acc=[], pos=0, prev=0;
+    if(ch>1){ mono=new Float32Array(m); for(i=0;i<m;i++) mono[i]=(src[0][i]+src[1][i])*.5; }
+    for(i=0;i<F;i++) win[i]=.5-.5*Math.cos(2*Math.PI*(i+.5)/F);
+    for(q=0;q<ch;q++) acc.push(new Float32Array(n+F));
+    var at=function(j){ return j>=0&&j<m?mono[j]:0; };
+    var score=function(a,b,st){ var s=0,e=1e-9,j; for(j=0;j<H;j+=st){ var x=at(a+j), y=at(b+j); s+=x*y; e+=y*y; } return s/Math.sqrt(e); };
+    for(k=0;pos<n+H;k++){
+      var want=Math.round((k-1)*H*speed), best=want;
+      if(k>1){ var ref=prev+H, bs=-1e9, d, v; for(d=-R;d<=R;d+=8){ v=score(ref,want+d,8); if(v>bs){ bs=v; best=want+d; } } var c0=best; bs=-1e9; for(d=-7;d<=7;d++){ v=score(ref,c0+d,3); if(v>bs){ bs=v; best=c0+d; } } }
+      pos=(k-1)*H;
+      for(q=0;q<ch;q++){ var S=src[q], A=acc[q]; for(i=0;i<F;i++){ var o=pos+i, r=best+i; if(o>=0&&o<n&&r>=0&&r<m) A[o]+=S[r]*win[i]; } }
+      prev=best;
+    }
+    for(q=0;q<ch;q++) out.copyToChannel(acc[q].subarray(0,n),q);
+    return out;
+  };
+  /* "duck the music under the voice": the same curve as the preview, worked out from the clips on the other sound tracks */
+  function ducker(t,from){
+    if(t.kind!=="audio"||!t.duck) return null;
+    var sp=[]; project.tracks.forEach(function(o){ if(o.kind!=="audio"||o.muted||o.hidden||o.duck||o===t) return; (o.clips||[]).forEach(function(c){ if(!c.off&&(c.volume==null?1:c.volume)>0) sp.push([c.start,c.start+c.duration]); }); });
+    var low=window.amiyoDuckLevel?window.amiyoDuckLevel():.3, al=1-Math.pow(1-(window.amiyoDuckSpeed?window.amiyoDuckSpeed():.2),.02*60), aim=function(x){ return sp.some(function(p){ return x>=p[0]&&x<p[1]; })?low:1; }, x=Math.max(0,from-2), lvl=aim(x);
+    for(;x<from;x+=.02) lvl+=(aim(x)-lvl)*al;
+    return function(now){ var r=lvl; lvl+=(aim(now)-lvl)*al; return r; };
+  }
+  var shaped=new Map();   /* speed-changed or reversed sound, worked out once per clip */
+  function isFx(P){ var c=P.c; return P.t.kind==="audio"&&!!(c.eqFx||c.roomFx||c.deessFx||c.cleanFx||c.voiceFx); }
+  function limOn(){ return !!(window.amiyoMixFx&&window.amiyoMixFx.limiter().on&&window.amiyoMixFx.makeLimiter); }
+  /* reverb tails, compressors and the limiter remember what came before, so each stretch starts 3 s early and that part is thrown away */
+  async function mixSegment(parts,s0,s1,loud,first){
+    var pre=(limOn()||loud||parts.some(isFx))?Math.min(3,Math.max(0,s0-(first==null?s0:first))):0;
+    var rb=await mixRaw(parts,s0-pre,s1,loud); if(!rb||pre<=0) return rb;
+    var k=Math.round(pre*SR), cut=new AudioBuffer({numberOfChannels:rb.numberOfChannels,length:Math.max(1,rb.length-k),sampleRate:SR});
+    for(var q=0;q<rb.numberOfChannels;q++) cut.copyToChannel(rb.getChannelData(q).subarray(k),q);
+    return cut;
+  }
+  window.amiyoFastMix=mixSegment;
+  async function mixRaw(parts,s0,s1,loud){
     var n=Math.max(1,Math.round((s1-s0)*SR)), oac=new OfflineAudioContext(CH,n,SR), out=oac.destination, head=out;
     if(loud&&(loud.limit||loud.gain>1)){
       var g=oac.createGain(); g.gain.value=loud.gain||1;
       var k=oac.createDynamicsCompressor(); k.threshold.value=-3; k.knee.value=0; k.ratio.value=20; k.attack.value=.003; k.release.value=.1;
       g.connect(k); k.connect(out); head=g;
     }
+    if(limOn()){ var LM=window.amiyoMixFx.makeLimiter(oac,window.amiyoMixFx.limiter().ceiling); LM.output.connect(head); head=LM.input; }
+    if(window.amiyoClean&&parts.some(function(P){ return P.c.cleanFx&&P.t.kind==="audio"; })){ try{ await window.amiyoClean.prep(oac); }catch(e){} }
     var any=false;
     for(var i=0;i<parts.length;i++){
       var P=parts[i], c=P.c; if(c.start>=s1||c.start+c.duration<=s0) continue;
       var a0=Math.max(c.start,s0), a1=Math.min(c.start+c.duration,s1), len=a1-a0; if(len<=0) continue;
-      var want0=(c.inPoint||0)+(a0-c.start), buf, boff=0;
-      if(P.stream){ var sa=await window.amiyoFastSrc.streamAudio(P.stream,want0,want0+len); if(!sa) continue; buf=sa.buf; boff=sa.start; }
+      var spd=c.speed||1, turned=Math.abs(spd-1)>.001||!!c.reverse, skip=0, want0=(c.inPoint||0)+(a0-c.start), need=len, buf, boff=0;
+      if(turned){
+        /* short enough: shape the whole clip once, so there is no seam between stretches; very long clips are shaped a stretch at a time */
+        var whole=c.duration*spd<=900, l0=whole?0:a0-c.start, l1=whole?c.duration:l0+len;
+        want0=(c.inPoint||0)+(c.reverse?c.duration-l1:l0)*spd; need=(l1-l0)*spd; skip=(a0-c.start)-l0;
+      }
+      var skey=turned?[c.id,c.assetId,want0.toFixed(4),need.toFixed(4),spd,!!c.reverse].join("|"):"";
+      if(turned&&shaped.has(skey)){ buf=shaped.get(skey); }
+      else if(P.stream){ var sa=await window.amiyoFastSrc.streamAudio(P.stream,want0,want0+need); if(!sa) continue; buf=sa.buf; boff=sa.start; }
       else{ buf=await decodeAsset(P.a); if(!buf) continue; }
+      if(turned){
+        if(!shaped.has(skey)){
+          var lead=Math.max(0,boff-want0), sh=window.amiyoStretch(buf,Math.max(0,want0-boff),need-lead,spd,!!c.reverse); if(!sh) continue;
+          if(lead>0&&!c.reverse){ var pad=Math.round(lead/spd*sh.sampleRate), ph=new AudioBuffer({numberOfChannels:sh.numberOfChannels,length:sh.length+pad,sampleRate:sh.sampleRate}); for(var pq=0;pq<sh.numberOfChannels;pq++) ph.copyToChannel(sh.getChannelData(pq),pq,pad); sh=ph; }
+          if(shaped.size>7) shaped.delete(shaped.keys().next().value); shaped.set(skey,sh); buf=sh;
+        }
+        want0=skip; boff=0;
+      }
       var off=want0-boff, when=Math.max(0,a0-s0);
       if(off<0){ when-=off; len+=off; off=0; if(len<=0) continue; }
       if(off>=buf.duration) continue; len=Math.min(len,buf.duration-off);
       var src=oac.createBufferSource(); src.buffer=buf;
       var gn=oac.createGain(); src.connect(gn); var gl=gn; if(P.t.kind==="audio"&&window.amiyoMixFx){ try{ gl=window.amiyoMixFx.eqInto(oac,P.t,gn); }catch(e){ gl=gn; } }   /* export check 3: the track equaliser (low/mid/high/cut) was ignored here, so the preview and the export sounded different */
-      if(P.t.kind==="audio"&&oac.createStereoPanner){ var sp0=oac.createStereoPanner(); try{ sp0.pan.value=Math.max(-1,Math.min(1,P.t.pan||0)); }catch(e){} gl.connect(sp0); sp0.connect(head); } else gl.connect(head);   /* export step 3: the live graph runs every sound-track clip through a centred stereo panner, which plays a mono file 3 dB lower; the export now does the same so it matches what you hear */
-      var steps=Math.max(2,Math.ceil(len/.02)+1), curve=new Float32Array(steps), flat=true, j;
-      for(j=0;j<steps;j++){ curve[j]=level(c,P.t,(a0-c.start)+Math.min(len,j*.02)); if(j&&Math.abs(curve[j]-curve[0])>1e-4) flat=false; }
+      if(P.t.kind==="audio"&&oac.createStereoPanner){ var sp0=oac.createStereoPanner(); try{ sp0.pan.value=Math.max(-1,Math.min(1,P.t.pan||0)); }catch(e){} gl.connect(sp0); gl=sp0; }   /* export step 3: the live graph runs every sound-track clip through a centred stereo panner, which plays a mono file 3 dB lower; the export now does the same so it matches what you hear */
+      if(P.t.kind==="audio"){   /* clip effects, in the same order as the live graph */
+        var put=function(x){ gl.connect(x.input); gl=x.output; };
+        try{ if(c.voiceFx&&window.amiyoX&&window.amiyoX.voiceChain) put(window.amiyoX.voiceChain(oac,c.voiceFx)); }catch(e){ window.__swl&&window.__swl(e); }
+        try{ if(c.eqFx&&window.amiyoX&&window.amiyoX.eqChain) put(window.amiyoX.eqChain(oac,c.eqFx)); }catch(e){ window.__swl&&window.__swl(e); }
+        try{ if(c.deessFx&&window.amiyoDeess) put(window.amiyoDeess.build(oac,c.deessFx)); }catch(e){ window.__swl&&window.__swl(e); }
+        try{ if(c.cleanFx&&window.amiyoClean) put(window.amiyoClean.build(oac,c.cleanFx)); }catch(e){ window.__swl&&window.__swl(e); }
+        try{ if(c.roomFx&&window.amiyoRoom) window.amiyoRoom.send(oac,c.roomFx,gl,head); }catch(e){ window.__swl&&window.__swl(e); }
+      }
+      gl.connect(head);
+      var steps=Math.max(2,Math.ceil(len/.02)+1), curve=new Float32Array(steps), flat=true, j, dk=ducker(P.t,a0);
+      for(j=0;j<steps;j++){ curve[j]=level(c,P.t,(a0-c.start)+Math.min(len,j*.02))*(dk?dk(a0+j*.02):1); if(j&&Math.abs(curve[j]-curve[0])>1e-4) flat=false; }
       if(flat) gn.gain.value=curve[0]; else gn.gain.setValueCurveAtTime(curve,when,len);
       src.start(when,off,len); any=true;
     }
@@ -4312,12 +4426,14 @@ if(window.amiyoFastExport) return;
   }
 
   /* ---------------- the export itself ---------------- */
+  window.amiyoCodecScale=function(){ return /hvc1|hev1/i.test(String(window.__amiyoXCodec||""))?.62:1; };   /* H.265 needs roughly 40% fewer bits for the same picture */
   function bitrateFor(w,h,fps){
     var opts=window.__amiyoExportOpts, bps=(opts&&opts.bps)||0, q=window.__amiyoXQ||1;
     if(!bps) bps=Math.round(Math.min(20e6,Math.max((w*h>=921600?5e6:1.5e6),w*h*fps*.14)));   /* export step 10: the same rule the Export window shows (it used 4 Mbps even for 360p and 480p, so those files were about 3x the size the window promised) */
     if(q!==1) bps=Math.round(bps*q);
+    bps=Math.round(bps*window.amiyoCodecScale());
     if(window.__amiyoXBps>0) bps=Math.round(window.__amiyoXBps);
-    return Math.max(5e5,bps);
+    return Math.max(window.__amiyoXFit>0?8e4:5e5,bps);
   }
   async function plan(){
     if(!on()) return {no:"switched off"};
@@ -4355,7 +4471,9 @@ if(window.amiyoFastExport) return;
     });
     var seen={}, big=0; snd.list.forEach(function(p){ if(p.stream||seen[p.a.id]) return; seen[p.a.id]=1; var b=ASSET_BLOBS.get(p.a.id); big+=b?b.size:0; });
     if(big>600*1048576){ srcs.forEach(function(s){ s.close(); }); return {no:"the sound files are very large"}; }
-    var bps=bitrateFor(w,h,fps), abps=window.__amiyoXAbps||128000;
+    var abps=window.__amiyoXAbps||128000, fit=window.__amiyoXFit>0?window.__amiyoXFit:0;
+    if(fit){ var room=fit*8*.95/Math.max(.1,sp.t1-sp.t0); if(!window.__amiyoXAbps&&room<9e5) abps=64000; window.__amiyoXBps=Math.max(8e4,Math.min(60e6,Math.round(room-(snd.list.length?abps*1.04:0)))); }
+    var bps=bitrateFor(w,h,fps);
     var f=await pickFormat(w,h,fps,bps,snd.list.length>0,abps);
     if(!f){ srcs.forEach(function(s){ s.close(); });
       /* Export round 3, step 1: choosing MP4 and silently getting a .webm was confusing. Say what will happen. */
@@ -4363,7 +4481,7 @@ if(window.amiyoFastExport) return;
         say(recMp4?"Fast MP4 is not available here, so the slower live recorder is used. It can still make MP4.":"MP4 cannot be made on this device, so a WebM file will be saved instead. It plays in browsers, VLC and most editors.",9000); } }catch(e){}
       return {no:"the chosen format is not available in the fast encoder"}; }
     if(/av01|av1/i.test(String(window.__amiyoXCodec||""))&&f.vk!=="av1"){ try{ say("AV1 is not available in this browser, so "+(f.vk==="vp8"?"VP8":"VP9")+" was used instead",6000); }catch(e){} }
-    return {ok:true,sp:sp,fps:fps,w:w,h:h,bps:bps,abps:abps,f:f,snd:snd,srcs:srcs,noGuard:!!window.__amiyoFastForce};
+    return {ok:true,sp:sp,fps:fps,w:w,h:h,bps:bps,abps:abps,f:f,snd:snd,srcs:srcs,fit:fit,noGuard:!!window.__amiyoFastForce};
   }
   window.amiyoFastPlan=plan;
 
@@ -4412,18 +4530,29 @@ if(window.amiyoFastExport) return;
       /* 1) the sound, a stretch at a time */
       var AW=hasA?.06:0;
       if(hasA){
-        var loud=window.__amiyoXAudio||null, SEG=20, s;
+        var loud=window.__amiyoXAudio||null, SEG=20, s, fin=null, kept=new Map(), asent=0;
+        ST.lufs=null;
+        if(loud&&loud.lufs){
+          /* first pass: measure the whole mix. Short projects keep it, so it is only mixed once. */
+          var want=loud.lufs, meter=new window.amiyoLoud.Meter(SR), keep=(sp.t1-sp.t0)<=180; loud=null;
+          for(s=sp.t0;s<sp.t1&&!stopped();s+=SEG){ var me=Math.min(sp.t1,s+SEG), mb=await mixSegment(P.snd.list,s,me,null,sp.t0); if(keep) kept.set(s,mb); if(mb) meter.push([mb.getChannelData(0),mb.getChannelData(Math.min(1,mb.numberOfChannels-1))]); else meter.silence(Math.round((me-s)*SR)); await sleep(0); }
+          var got=meter.value(); ST.lufs={from:got,to:want};
+          if(isFinite(got)) fin=new window.amiyoLoud.Finish(SR,Math.pow(10,Math.min(24,want-got)/20),Math.pow(10,-1.5/20));
+        }
         for(s=sp.t0;s<sp.t1&&!dead;s+=SEG){
           if(stopped()){ cancelled=true; break; }
           while(window.__amiyoExportPaused&&!stopped()) await sleep(150);
-          var e1=Math.min(sp.t1,s+SEG), rb=await mixSegment(P.snd.list,s,e1,loud);
+          var e1=Math.min(sp.t1,s+SEG), rb=kept.has(s)?kept.get(s):await mixSegment(P.snd.list,s,e1,loud,sp.t0); kept.delete(s);
           /* export step 6: a stretch with no sound at all used to be skipped. WebM keeps each piece's own time, but an MP4 lays the sound out back to back, so everything
              after the gap played too early. The gap is now filled with real silence, so the sound stays in step with the picture in both formats. */
           {
             var n=rb?rb.length:Math.max(1,Math.round((e1-s)*SR)), data=new Float32Array(n*CH);
             if(rb) for(var ch=0;ch<CH;ch++) data.set(rb.getChannelData(Math.min(ch,rb.numberOfChannels-1)),ch*n);
-            var ad=new AudioData({format:"f32-planar",sampleRate:SR,numberOfFrames:n,numberOfChannels:CH,timestamp:Math.round((s-sp.t0)*1e6),data:data});
-            aenc.encode(ad); ad.close();
+            if(fin){ data=fin.push(data,n,e1>=sp.t1); n=data.length/CH; }
+            if(n>0){
+              var ad=new AudioData({format:"f32-planar",sampleRate:SR,numberOfFrames:n,numberOfChannels:CH,timestamp:fin?Math.round(asent*1e6/SR):Math.round((s-sp.t0)*1e6),data:data});
+              aenc.encode(ad); ad.close(); asent+=n;
+            }
           }
           var ag=0; while(aenc.encodeQueueSize>8&&!dead&&ag++<20000) await tick();
           prog(AW*(e1-sp.t0)/(sp.t1-sp.t0),"");
@@ -4479,7 +4608,15 @@ if(window.amiyoFastExport) return;
     var old=currentTime;
     (async function(){
       var R;
-      try{ R=await run(P); }catch(e){ R={error:e,old:old}; }
+      try{
+        R=await run(P);
+        /* "fit under" a size is a promise: if the encoder overshot, do it again with less */
+        for(var again=0;again<2&&P.fit&&R.blob&&R.blob.size>P.fit;again++){
+          P.f.v=Object.assign({},P.f.v,{bitrate:Math.max(6e4,Math.round(P.f.v.bitrate*P.fit/R.blob.size*.94))});
+          say("A little over the size limit, so it is being made again slightly smaller",5000); R=await run(P);
+        }
+        if(P.fit&&R.blob&&R.blob.size>P.fit) say("This video cannot be made that small at this picture size. Choose a smaller size, such as 480p.",9000);
+      }catch(e){ R={error:e,old:old}; }
       window.__amiyoSeekTol=0; window.__amiyoFastVF=null; window.__amiyoFastTV=null; try{ if(window.__amiyoVFrame&&window.__amiyoVFrame.close) window.__amiyoVFrame.close(); }catch(e){} window.__amiyoVFrame=null; window.__amiyoExportPaused=false; try{ P.srcs.forEach(function(s){ s.close(); }); }catch(e){} isPlaying=false; currentTime=R.old;
       window.__amiyoFastBusy=false;
       if(R.slow){
@@ -4504,7 +4641,7 @@ if(window.amiyoFastExport) return;
       try{ renderAll(); }catch(e){}
       if(R.cancelled){ try{ window.__amiyoLogStopped&&window.__amiyoLogStopped("Cancelled"); }catch(e){} window.__amiyoCancel=false; window.__amiyoCancelled=false; say("Export cancelled"); return; }
       finishFile(R.blob);
-      try{ window.__amiyoLastFast={secs:R.secs,span:R.span,fmt:P.f.fmt}; console.info("Fast export: "+R.span.toFixed(1)+"s video in "+R.secs.toFixed(1)+"s ("+(R.span/Math.max(.01,R.secs)).toFixed(1)+"x). ms spent: drawing "+Math.round(ST.render)+", encoding "+Math.round(ST.enc)+", video decode "+Math.round(ST.get)+", ui "+Math.round(ST.ui)); }catch(e){}
+      try{ window.__amiyoLastFast={secs:R.secs,span:R.span,fmt:P.f.fmt,vk:P.f.vk,w:P.w,h:P.h,fps:P.fps,sound:!!P.f.a&&P.snd.list.length>0,lufs:ST.lufs}; console.info("Fast export: "+R.span.toFixed(1)+"s video in "+R.secs.toFixed(1)+"s ("+(R.span/Math.max(.01,R.secs)).toFixed(1)+"x). ms spent: drawing "+Math.round(ST.render)+", encoding "+Math.round(ST.enc)+", video decode "+Math.round(ST.get)+", ui "+Math.round(ST.ui)); }catch(e){}
     })();
     return true;
   };
@@ -4926,6 +5063,7 @@ if(window.amiyoFastExport) return;
     if(a.type==="audio"&&m.sampleRate) p.push((m.sampleRate/1000)+" kHz");
     return p.join(" · ");
   }
+  window.amiyoImpInfoLast=function(){ var k=Object.keys(project.assets); if(k.length) window.amiyoImpInfo(k[k.length-1]); else toast("Import a file first"); };
   window.amiyoImpAnalyse=analyse;window.amiyoImpInfo=function(id){
     var a=project.assets[id]; if(!a){ if(window.toast) window.toast("That file isn't in Media any more"); return; }
     var m=a.meta||{}, bin=(project.bins||[]).filter(function(b){return b.id===a.binId})[0], rows=[
@@ -4960,7 +5098,7 @@ if(window.amiyoFastExport) return;
   var lp=document.getElementById("leftPanel"), busy=false;
   if(lp) new MutationObserver(function(){ if(busy) return; busy=true; setTimeout(function(){ try{ decorate(); }catch(e){} busy=false; },60); }).observe(lp,{childList:true,subtree:true});
   var oc=window.commandList;
-  if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Media info (first selected / latest import)","(function(){var k=Object.keys(project.assets);k.length&&amiyoImpInfo(k[k.length-1])})()"]]); };
+  if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Media info (first selected / latest import)","amiyoImpInfoLast()"]]); };
 })();
 
 ;
@@ -5218,7 +5356,7 @@ if(window.amiyoFastExport) return;
    by colour. Labels are saved in the project. */
 (function(){
   if(window.__amiyoImp12) return; window.__amiyoImp12=true;
-  var COL=[["violet","Violet","#9b6dff"],["cerulean","Cerulean","#ff7c3a"],["forest","Forest","#3fae5a"],["rose","Rose","#ff7aa8"],["mango","Mango","#ff9f2e"],["yellow","Yellow","#f1d430"],["magenta","Magenta","#e03ad0"],["teal","Teal","#26c6b5"]];
+  var COL=[["violet","Violet","#9b6dff"],["cerulean","Cerulean","#3abdff"],["forest","Forest","#3fae5a"],["rose","Rose","#ff7aa8"],["mango","Mango","#ff9f2e"],["yellow","Yellow","#f1d430"],["magenta","Magenta","#e03ad0"],["teal","Teal","#26c6b5"]];
   var HEX={}; COL.forEach(function(c){ HEX[c[0]]=c[2]; });
   var mode="any";
   var st=document.createElement("style");
@@ -5275,6 +5413,7 @@ if(window.amiyoFastExport) return;
   document.head.appendChild(st);
   function url(a){ try{ return assetUrl(a.id); }catch(e){ return ""; } }
   function tc(s){ s=+s||0; var m=Math.floor(s/60), x=Math.floor(s%60), f=Math.round((s-Math.floor(s))*10); return m+":"+(x<10?"0":"")+x+"."+f; }
+  window.amiyoImpPosterLast=function(){ var k=Object.keys(project.assets).filter(function(i){ return project.assets[i].type==="video"; }); if(k.length) window.amiyoImpPoster(k[k.length-1]); else toast("Import a video first"); };
   window.amiyoImpPoster=function(id){
     var a=project.assets[id]; if(!a||a.type!=="video"){ window.toast&&window.toast("Poster frames are for videos"); return; }
     var u=url(a); if(!u){ window.toast&&window.toast("This video is offline. Relink it first."); return; }
@@ -5311,7 +5450,7 @@ if(window.amiyoFastExport) return;
   var lp=document.getElementById("leftPanel"), busy=false;
   if(lp) new MutationObserver(function(){ if(busy) return; busy=true; setTimeout(function(){ try{ decorate(); }catch(e){ window.__swl&&window.__swl(e); } busy=false; },120); }).observe(lp,{childList:true,subtree:true});
   var oc=window.commandList;
-  if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Set poster frame (latest video)","(function(){var k=Object.keys(project.assets).filter(function(i){return project.assets[i].type==='video'});k.length&&amiyoImpPoster(k[k.length-1])})()"]]); };
+  if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Set poster frame (latest video)","amiyoImpPosterLast()"]]); };
 })();
 
 ;
@@ -6166,7 +6305,7 @@ if(window.amiyoFastExport) return;
   };
   var lp=document.getElementById("leftPanel");
   if(lp) new MutationObserver(function(){ if(busy) return; busy=true; setTimeout(async function(){ try{ if(await fill(12)) scheduleAutosave(); decorate(); }catch(e){ window.__swl&&window.__swl(e); } busy=false; },140); }).observe(lp,{childList:true,subtree:true});
-  API.addTool({id:"sortdate",label:"Sort by shot date",hint:"Newest first, oldest first, or back to normal order. Pinned items stay first.",run:function(){
+  API.addTool({id:"sortdate",label:"Sort by shot date",hint:"Newest first, oldest first, or back to normal order. Pinned items stay first.",run:API.sortByDate=function(){
     sortMode=sortMode==="off"?"new":sortMode==="new"?"old":"off"; decorate();
     toast(sortMode==="off"?"Back to the normal sort order":sortMode==="new"?"Newest shot first":"Oldest shot first");
   }});
@@ -6177,7 +6316,7 @@ if(window.amiyoFastExport) return;
     API.sheet("Shot date",'<table class="impTbl"><tr><td>Date</td><td>'+esc(fmt(a.captured))+'</td></tr><tr><td>Source</td><td>'+(a.capSrc==="exif"?"Photo metadata (EXIF)":a.capSrc==="video"?"Video file creation time":"File modified date")+'</td></tr>'+(a.cam?'<tr><td>Camera</td><td>'+esc(a.cam)+'</td></tr>':"")+'</table>');
   }});
   window.amiyoImp2.readDate=readDate; window.amiyoImp2.fmtDate=fmt;
-  var oc=window.commandList; if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Import tools","amiyoImp2.openHub()"],["Sort media by shot date","amiyoImp2.sortToggle&&0;amiyoImp2.openHub()"]]); };
+  var oc=window.commandList; if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Import tools","amiyoImp2.openHub()"],["Sort media by shot date","amiyoImp2.sortByDate()"]]); };
   try{ window.AMIYO_EDITOR_BUILD="import2-step01"; }catch(e){}
 })();
 

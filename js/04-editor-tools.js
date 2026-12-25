@@ -754,7 +754,7 @@ setInterval(function(){var c=find();b.classList.toggle("tool-active",!!(c&&(c.ef
   function sig(c){ return c.id+"|"+JSON.stringify([c.effects,c.filter,c.look,c.cgLook,c.colorWheels]).length; }
   function hide(){ if(banner){ banner.remove(); banner=null; } }
   function show(clip,msg,key,suggestHue){
-    hide(); banner=document.createElement("div"); banner.setAttribute("role","status");
+    hide(); banner=document.createElement("div"); banner.className="am-tip"; banner.setAttribute("role","status");
     banner.style.cssText="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99997;max-width:94vw;background:#201812;color:#f3e9de;border:1px solid #e07a3a;border-radius:10px;padding:10px 12px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;flex-wrap:wrap";
     banner.innerHTML='<span>'+msg+'</span>';
     function btn(t,fn){ var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=t; b.onclick=fn; banner.appendChild(b); }
@@ -2066,7 +2066,7 @@ function base(ctx){
   if(ctx.via!=="key"&&inside(ctx.time)) E.push({icon:"✂",label:"Split here",sub:tc(ctx.time),hint:"",disabled:L&&lockWhy,run:function(){ setCurrentTime(ctx.time); window.splitSelected(); }});
   E.push({icon:"✂",label:"Split at playhead",hint:"S",disabled:L?lockWhy:(!inside(currentTime)&&"Playhead is outside the clip"),run:function(){ window.splitSelected(); }});
   E.push({type:"sep"});
-  E.push({icon:"⧉",label:n>1?"Duplicate "+n+" clips":"Duplicate",hint:"Ctrl+D",disabled:L&&lockWhy,run:function(){ window.duplicateSelected(); }});
+  E.push({icon:"⧉",label:n>1?"Duplicate "+n+" clips":"Duplicate",hint:"Alt+D",disabled:L&&lockWhy,run:function(){ window.duplicateSelected(); }});
   E.push({icon:"⎘",label:n>1?"Copy "+n+" clips":"Copy",hint:"Ctrl+C",run:function(){ doCopy(sel); }});
   E.push({icon:"⎗",label:"Paste "+(ctx.via==="key"?"at playhead":"here"),sub:ctx.via==="key"?"":tc(ctx.time),hint:"Ctrl+V",disabled:!canPaste&&"Copy a clip first",run:function(){ doPaste(ctx); }});
 
@@ -3098,7 +3098,10 @@ async function renderPiece(srcs,a,b,spans,bufs){
     var buf=bufs.get(s.asset.id); if(!buf) return;
     var c=s.clip, sp=c.speed||1, o0=Math.max(a,c.start), o1=Math.min(b,c.start+c.duration);
     if(o1-o0<.005) return;
-    var node=ctx.createBufferSource(); node.buffer=buf; node.playbackRate.value=sp;
+    /* a speed change keeps the voice's pitch, as the preview does (it used to come out higher or lower in the WAV and MP3) */
+    var from=(c.inPoint||0)+(o0-c.start)*sp, use=(o1-o0)*sp, st=null;
+    if(Math.abs(sp-1)>.001&&window.amiyoStretch){ try{ st=window.amiyoStretch(buf,from,use,sp,false); }catch(e){ window.__swl&&window.__swl(e); } }
+    var node=ctx.createBufferSource(); node.buffer=st||buf; if(!st) node.playbackRate.value=sp;
     var g=ctx.createGain(); g.gain.value=0;
     var cv=curveFor(s,o0,o1,spans); try{ g.gain.setValueCurveAtTime(cv,o0-a,Math.max(.002,o1-o0)); }catch(e){ g.gain.value=cv[0]; }
     node.connect(g);
@@ -3111,7 +3114,7 @@ async function renderPiece(srcs,a,b,spans,bufs){
     if(c.cleanFx&&window.amiyoClean){ try{ var cc=window.amiyoClean.build(ctx,c.cleanFx); last.connect(cc.input); last=cc.output; }catch(e){window.__swl&&window.__swl(e)} }
     if(c.roomFx&&window.amiyoRoom){ try{ window.amiyoRoom.send(ctx,c.roomFx,last,window.amiyoMixFx?window.amiyoMixFx.masterFor(ctx):ctx.destination); }catch(e){window.__swl&&window.__swl(e)} }
     last.connect(window.amiyoMixFx?window.amiyoMixFx.masterFor(ctx):ctx.destination);
-    node.start(o0-a,(c.inPoint||0)+(o0-c.start)*sp,(o1-o0)*sp); any=true;
+    if(st) node.start(o0-a); else node.start(o0-a,from,use); any=true;
   });
   return ctx.startRendering();
 }
@@ -3783,8 +3786,12 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
   window.updateAudioPlayback=async function(){ var r=await prevUAP.apply(this,arguments); allClips().forEach(function(c){ if(c.voiceFx||live.has(c.id)) sync(c); }); return r; };
   X.syncVoice=function(){ allClips().forEach(sync); };
 
-  X.setVoice=async function(level){
+  /* switching an effect off must not split the sound from a clip that never had the effect */
+  X.soundHas=function(key){ return X.sel().some(function(x){ var c=x.clip; return c[key]||(c.audioDetached&&allClips().some(function(k){ return k.id===c.audioDetached&&k[key]; })); }); };
+  X.setVoice=function(level){ return window.amiyoOneUndo("Voice enhance"+(level?"":" off"),function(){ return setVoice(level); }); };
+  async function setVoice(level){
     var l=X.sel(); if(!l.length) return X.say("Select an audio clip (or a video clip with sound) first");
+    if(!level&&!X.soundHas("voiceFx")) return X.say("Voice enhance is already off");
     var targets=[], detached=0;
     for(var i=0;i<l.length;i++){ var x=l[i], c=x.clip;
       if(x.track.kind==="audio"){ targets.push(c.id); continue; }
@@ -3799,7 +3806,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     for(var j=0;j<targets.length;j++){ var cc=allClips().filter(function(k){ return k.id===targets[j]; })[0]; if(cc){ try{ await ensureAudioElement(cc); }catch(e){window.__swl&&window.__swl(e)} sync(cc); } }
     try{ renderAll(); }catch(e){window.__swl&&window.__swl(e)} decorate();
     X.say(level?("Voice enhance "+LEVELS[level].name+" on "+targets.length+" clip"+(targets.length>1?"s":"")+(detached?" (sound split from video)":"")):"Voice enhance off",2200);
-  };
+  }
   X.voiceDialog=function(){
     var l=X.sel(); if(!l.length) return X.say("Select an audio clip (or a video clip with sound) first");
     var cur=0; var f=l[0]; if(f.track.kind==="audio") cur=f.clip.voiceFx||0;
@@ -3833,7 +3840,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
 /* Step 62: Clip colour labels - tag clips with 8 colours (Shift+L), see them on the timeline, select every clip of one colour */
 (function(){try{
   var X=window.amiyoX; if(!X) return;
-  var COLS=[["red","Red","#ef5350"],["orange","Orange","#ff9800"],["yellow","Yellow","#fdd835"],["green","Green","#4caf50"],["teal","Teal","#ec5c14"],["blue","Blue","#f57e42"],["purple","Purple","#ab47bc"],["pink","Pink","#ec407a"]];
+  var COLS=[["red","Red","#ef5350"],["orange","Orange","#ff9800"],["yellow","Yellow","#fdd835"],["green","Green","#4caf50"],["teal","Teal","#14d3ec"],["blue","Blue","#42a4f5"],["purple","Purple","#ab47bc"],["pink","Pink","#ec407a"]];
   X.labelColors=COLS;
   function col(k){ for(var i=0;i<COLS.length;i++) if(COLS[i][0]===k) return COLS[i]; return null; }
   function all(){ var o=[]; project.tracks.forEach(function(t){ t.clips.forEach(function(c){ o.push({t:t,c:c}); }); }); return o; }
@@ -3891,7 +3898,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
 /* Step 63: Command palette that works - fuzzy search, Up/Down + Enter, shortcut hints, recent commands, and every step's commands included */
 (function(){try{
   var X=window.amiyoX; if(!X) return;
-  var KEYS={"split selected clip":"S","delete selected clips":"Del","ripple delete":"Shift+Del","duplicate selected clips":"Ctrl+D","add marker":"M","project inspector":"","toggle safe zones":"",
+  var KEYS={"split selected clip":"S","delete selected clips":"Del","ripple delete":"Shift+Del","duplicate selected clips":"Alt+D","add marker":"M","project inspector":"","toggle safe zones":"",
     "split all tracks at playhead":"Shift+S","ripple delete before playhead":"Shift+Q","ripple delete after playhead":"Shift+W","zoom timeline to selected clip":"Shift+Z","play selected clip only":"Shift+P",
     "add / edit clip note":"Shift+N","select clips right of playhead":"Shift+.","select clips left of playhead":"Shift+,","copy playhead timecode":"Shift+C","voice enhance…":"Shift+E","colour label…":"Shift+L","select clips by colour label…":"Shift+L","export as gif…":""};
   X.cmdKeys=KEYS; X.cmdKey=function(label,keys){ KEYS[String(label).toLowerCase()]=keys; };
@@ -3901,8 +3908,26 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
   function esc(s){ return String(s).replace(/[&<>"]/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]; }); }
   /* run a command string like  name()  name("x")  obj.method()  obj.method(2)  -  never evaluates code */
   var RE=/^\s*([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?\(\s*(?:'([^']*)'|"([^"]*)"|(-?\d+(?:\.\d+)?)|(true|false))?\s*\)\s*;?\s*$/;
+  /* the longer forms: a.b.c()  a.b(1,'cut')  a.b({mode:'mute'}) - plain values only, still never evaluated */
+  function values(src){
+    var out=[], p=/\s*(?:'([^']*)'|"([^"]*)"|(-?(?:\d+\.?\d*|\.\d+))|(true|false|null)|\{([^{}]*)\})\s*(,|$)/y, k;
+    if(!src.trim()) return out;
+    while(p.lastIndex<src.length){
+      k=p.exec(src); if(!k) throw new Error("Unknown command");
+      if(k[5]!==undefined){ var o={}; k[5].split(",").forEach(function(f){ if(!f.trim()) return; var q=/^\s*([A-Za-z_$][\w$]*)\s*:([\s\S]*)$/.exec(f); if(!q) throw new Error("Unknown command"); o[q[1]]=values(q[2])[0]; }); out.push(o); }
+      else out.push(k[1]!==undefined?k[1]:k[2]!==undefined?k[2]:k[3]!==undefined?Number(k[3]):k[4]==="null"?null:k[4]==="true");
+      if(!k[6]) break;
+    }
+    return out;
+  }
+  function runPath(s){
+    var m=/^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\(([\s\S]*)\)\s*;?\s*$/.exec(s); if(!m) throw new Error("Unknown command");
+    var self=window, fn=window; m[1].split(".").forEach(function(k){ self=fn; fn=fn==null?undefined:fn[k]; });
+    if(typeof fn!=="function") throw new Error("Command not available: "+m[1]);
+    return fn.apply(self,values(m[2]));
+  }
   X.runCommandString=function(s){
-    var m=RE.exec(String(s)); if(!m) throw new Error("Unknown command");
+    var m=RE.exec(String(s)); if(!m) return runPath(String(s));
     var root=window[m[1]], fn=m[2]?(root&&root[m[2]]):root, self=m[2]?root:window;
     if(typeof fn!=="function") throw new Error("Command not available: "+m[1]+(m[2]?"."+m[2]:""));
     var arg=m[3]!==undefined?m[3]:m[4]!==undefined?m[4]:m[5]!==undefined?Number(m[5]):m[6]!==undefined?(m[6]==="true"):undefined;
@@ -3941,7 +3966,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     openModal("Command palette",'<div id="xpWrap"><input id="xpIn" type="search" class="search" autocomplete="off" spellcheck="false" placeholder="Type to find a command (e.g. split, label, gif)…" role="combobox" aria-expanded="true" aria-controls="xpList" aria-label="Search commands"><div id="xpList" role="listbox" aria-label="Commands"></div>'
       +'<div id="xpFoot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span><span id="xpCount" style="margin-left:auto"></span></div></div>');
     var inp=document.getElementById("xpIn"), list=document.getElementById("xpList"), cnt=document.getElementById("xpCount");
-    function row(c,q,i){ return '<button type="button" class="xp" role="option" id="xp'+i+'" data-i="'+i+'" aria-selected="'+(i===act)+'"><span>'+hl(c.name,q)+'</span>'+(c.key?'<kbd>'+esc(c.key)+'</kbd>':'')+'</button>'; }
+    function row(c,q,i){ return '<button type="button" class="xp" role="option" id="xp'+i+'" data-i="'+i+'" aria-selected="'+(i===act)+'"><span>'+hl(c.name,q)+'</span>'+(c.key?'<kbd>'+esc(window.amiyoKeyText(c.key))+'</kbd>':'')+'</button>'; }
     function render(){
       var q=inp.value.trim(), html="", i=0; shown=[];
       if(!q){
@@ -3975,7 +4000,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     list.addEventListener("mousemove",function(e){ var b=e.target.closest("button.xp"); if(b&&+b.dataset.i!==act){ act=+b.dataset.i; paint(false); } });
     render(); inp.focus();
   };
-  X.addShortcut("Ctrl+K","Command palette: search and run any command (↑ ↓ Enter)");
+  X.addShortcut("Ctrl+Shift+P","Command palette: search and run any command (↑ ↓ Enter)");
   window.AMIYO_EDITOR_BUILD="step63-palette";
 }catch(e){console.warn("step63",e)}})();
 
@@ -4603,6 +4628,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     }
     var st=selTrack(); if(!st){ X.say("Select a clip or a track first"); return 0; }
     if(action==="solo"){
+      if(st.kind!=="audio"){ X.say("Solo works on audio tracks. Select an audio clip",2800); return 0; }
       window.transact("Solo track",function(){ project.tracks.forEach(function(t){ var want=(t.id===st.id); if(t.kind==="audio"&&t.solo!==want){ t.solo=want; n++; } }); if(st.kind!=="audio") st.solo=false; });
       X.say(st.kind==="audio"?"Soloed “"+st.name+"” (other audio tracks are silent)":"Solo only affects audio tracks — select an audio clip",2800); return n;
     }
@@ -4668,7 +4694,6 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     X.say((kind==="marker"?"Marker at ":"Edit point at ")+t.toFixed(2)+" s",1200);
   };
   X.addShortcut("Alt+Right / Alt+Left","Jump to the next / previous edit point");
-  X.addShortcut("Alt+Shift+Right / Left","Jump to the next / previous marker");
   document.addEventListener("keydown",function(ev){
     var a=document.activeElement, t=a&&a.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT"||(a&&a.isContentEditable)) return;
     if(!ev.altKey||ev.ctrlKey||ev.metaKey) return;
@@ -5040,7 +5065,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
   var X=window.amiyoX; if(!X) return;
   var TOOLS=[
     ["Next / previous edit point","Alt+→  Alt+←","",function(){ X.jumpPoint(1,"cut"); },"Next cut"],
-    ["Next / previous marker","Alt+Shift+→  ←","",function(){ X.jumpPoint(1,"marker"); },"Next marker"],
+    ["Next / previous marker","","",function(){ X.jumpPoint(1,"marker"); },"Next marker"],
     ["Loop In–Out range","Alt+L","needs In and Out",function(){ X.toggleLoopRange(); },"Toggle"],
     ["Trim start to playhead","Q","",function(){ X.trimToPlayhead("start"); },"Run"],
     ["Trim end to playhead","W","",function(){ X.trimToPlayhead("end"); },"Run"],
@@ -5123,7 +5148,6 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     document.getElementById("xlGo").onclick=go; document.getElementById("xlNo").onclick=closeModal;
     inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); go(); } e.stopPropagation(); });
   };
-  X.addShortcut("Alt+D","Set an exact length on all selected clips");
   document.addEventListener("keydown",function(ev){
     var a=document.activeElement, t=a&&a.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT"||(a&&a.isContentEditable)) return;
     if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&ev.code==="KeyD"){ ev.preventDefault(); ev.stopImmediatePropagation(); X.lengthDialog(); }
@@ -5222,7 +5246,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     var T=X.batchTools; for(var i=0;i<T.length;i++) if(T[i][0]===name) return;
     T.push([name,keys,needs||"",fn,label||"Run"]);
   };
-  X.addBatchTool("Exact length for many clips","Alt+D","select clips",function(){ X.lengthDialog(); },"Open");
+  X.addBatchTool("Exact length for many clips","","select clips",function(){ X.lengthDialog(); },"Open");
   X.addBatchTool("Swap two selected clips","Alt+S","select exactly 2",function(){ X.swapClips(); },"Run");
   X.addBatchTool("Move clips to the track above","Alt+↑","select clips",function(){ X.moveToTrack(-1); },"Run");
   X.addBatchTool("Move clips to the track below","Alt+↓","select clips",function(){ X.moveToTrack(1); },"Run");
@@ -5712,6 +5736,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
   function r3(v){ return Math.round(v*1000)/1000; }
   function asset(c){ return project.assets&&project.assets[c.assetId]; }
   function isMedia(c){ var a=asset(c); return a&&(a.type==="video"||a.type==="audio")&&a.duration>0; }
+  X.snapLengths=function(){ return X.snapLengthsToGrid(X._grid); };
   X.snapLengthsToGrid=function(step){
     step=+step; if(!(step>=0.01&&step<=600)) return X.say("Type a grid between 0.01 and 600 seconds",2600);
     X._grid=step;
@@ -5751,7 +5776,7 @@ window.AMIYO_EDITOR_BUILD="step52-wav";
     document.getElementById("xgGo").onclick=function(){ go(inp.value); }; document.getElementById("xgNo").onclick=closeModal;
     inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); go(inp.value); } e.stopPropagation(); });
   };
-  var oc=window.commandList; if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Snap clip lengths to the grid","amiyoX.snapLengthsToGrid(amiyoX._grid)"]]); };
+  var oc=window.commandList; if(typeof oc==="function") window.commandList=function(){ return oc.apply(this,arguments).concat([["Snap clip lengths to the grid","amiyoX.snapLengths()"]]); };
   if(X.addBatchTool) X.addBatchTool("Snap clip lengths to the grid","Alt+G","select clips",function(){ X._gridLen=true; X.gridDialog(); },"Open");
   window.AMIYO_EDITOR_BUILD="step97-gridlength";
 }catch(e){console.warn("step97",e)}})();
@@ -6130,11 +6155,11 @@ function plan(e,inP,outP){
     if(q&&st<0) st=j; else if(!q&&st>=0){ if(j-st>=minW) sil.push([st,j]); st=-1; }
   }
   var padW=Math.round(S.pad*100), keep=[], cur=0, tot=loud.length;
-  sil.forEach(function(s){ var a=s[0]+padW, b=s[1]-padW; if(b-a<=0) return; if(a>cur) keep.push([cur,a]); cur=b; });
+  sil.forEach(function(s){ var a=s[0]>0?s[0]+padW:0, b=s[1]<tot?s[1]-padW:tot; if(b-a<=0) return; if(a>cur) keep.push([cur,a]); cur=b; });   /* room is kept next to speech only: silence at the very start or end used to leave a silent sliver behind */
   if(cur<tot) keep.push([cur,tot]);
   keep=keep.filter(function(k){ return k[1]-k[0]>=5; });   /* ignore slivers under 50 ms */
   var ranges=keep.map(function(k){ return [inP+k[0]/100,inP+k[1]/100]; });
-  if(ranges.length) { ranges[0][0]=inP; ranges[ranges.length-1][1]=Math.min(outP,ranges[ranges.length-1][1]); }
+  if(ranges.length) { ranges[0][0]=Math.max(inP,ranges[0][0]); ranges[ranges.length-1][1]=Math.min(outP,ranges[ranges.length-1][1]); }
   return {keep:ranges,loud:loud};
 }
 async function analyse(){
@@ -6547,12 +6572,12 @@ function z(){return {x:0,y:0,l:0};}
 var PRESETS=[
  {id:"natural",name:"Natural",sw:"linear-gradient(135deg,#777,#bbb)",e:0,c:0,s:0,t:0,n:0},
  {id:"warm",name:"Warm",sw:"linear-gradient(135deg,#ff9a3c,#ffd27a)",e:4,c:6,s:12,t:28,n:4},
- {id:"cool",name:"Cool",sw:"linear-gradient(135deg,#ff7d3c,#ffb48e)",e:0,c:4,s:4,t:-28,n:-2},
- {id:"cinema",name:"Cinematic",sw:"linear-gradient(135deg,#5c260b,#ff9a4a)",e:-4,c:26,s:-6,t:0,n:0,w:{shadows:hx(190,.38),midtones:z(),highlights:hx(32,.34)}},
+ {id:"cool",name:"Cool",sw:"linear-gradient(135deg,#3caeff,#8ed0ff)",e:0,c:4,s:4,t:-28,n:-2},
+ {id:"cinema",name:"Cinematic",sw:"linear-gradient(135deg,#0b4e5c,#ff9a4a)",e:-4,c:26,s:-6,t:0,n:0,w:{shadows:hx(190,.38),midtones:z(),highlights:hx(32,.34)}},
  {id:"vivid",name:"Vivid",sw:"linear-gradient(135deg,#ff3c7a,#3cffb0)",e:4,c:16,s:45,t:0,n:0},
  {id:"vintage",name:"Vintage",sw:"linear-gradient(135deg,#8a6a3c,#d9c08a)",e:2,c:-10,s:-22,t:18,n:8,fade:.35,sepia:.35},
  {id:"fade",name:"Faded",sw:"linear-gradient(135deg,#9aa0a6,#e6e0d8)",e:6,c:-18,s:-14,t:6,n:0,fade:.55},
- {id:"moody",name:"Moody",sw:"linear-gradient(135deg,#1c1410,#b3460f)",e:-14,c:30,s:-18,t:-10,n:0,w:{shadows:hx(215,.3),midtones:z(),highlights:z()}},
+ {id:"moody",name:"Moody",sw:"linear-gradient(135deg,#10151c,#0f53b3)",e:-14,c:30,s:-18,t:-10,n:0,w:{shadows:hx(215,.3),midtones:z(),highlights:z()}},
  {id:"bw",name:"Black & White",sw:"linear-gradient(135deg,#000,#fff)",e:0,c:18,s:0,t:0,n:0,gray:1},
  {id:"noir",name:"Noir",sw:"linear-gradient(135deg,#000,#555)",e:-8,c:50,s:0,t:0,n:0,gray:1}
 ];
@@ -6696,7 +6721,7 @@ function masterFor(ctx){
   if(!ctx.__amiyoLim){ var L=makeLimiter(ctx,l.ceiling); L.output.connect(ctx.destination); ctx.__amiyoLim=L.input; }
   return ctx.__amiyoLim;
 }
-window.amiyoMixFx={eqInto:eqInto,masterFor:masterFor,limiter:lim,eq:eqOf};
+window.amiyoMixFx={eqInto:eqInto,masterFor:masterFor,limiter:lim,eq:eqOf,makeLimiter:makeLimiter};
 
 var chains=new Map();
 function dropChain(id,ch){
@@ -7232,10 +7257,10 @@ try{ if(activePanel==="media") renderLeftPanel(); }catch(e){window.__swl&&window
 "use strict";
 var KEY="amiyoSavedGradients", MAXSAVED=24;
 var BUILT=[
- {n:"Sunset",t:"linear",a:135,c:["#ff7a3d","#c2185b"]},{n:"Ocean",t:"linear",a:160,c:["#91380b","#dd5612"]},
- {n:"Forest",t:"linear",a:150,c:["#0f3d2e","#5fbf7a"]},{n:"Midnight",t:"linear",a:180,c:["#05060a","#6a3f2a"]},
+ {n:"Sunset",t:"linear",a:135,c:["#ff7a3d","#c2185b"]},{n:"Ocean",t:"linear",a:160,c:["#0b6491","#1299dd"]},
+ {n:"Forest",t:"linear",a:150,c:["#0f3d2e","#5fbf7a"]},{n:"Midnight",t:"linear",a:180,c:["#05060a","#2a3f6a"]},
  {n:"Peach",t:"linear",a:120,c:["#ffd1a6","#ff8fa3"]},{n:"Violet",t:"linear",a:135,c:["#3a1c71","#d76d77","#ffaf7b"]},
- {n:"Spotlight",t:"radial",a:0,c:["#3b4252","#0b0c0e"]},{n:"Aurora",t:"radial",a:0,c:["#6ee7b7","#9b3c0d"]}
+ {n:"Spotlight",t:"radial",a:0,c:["#3b4252","#0b0c0e"]},{n:"Aurora",t:"radial",a:0,c:["#6ee7b7","#0d6c9b"]}
 ];
 var draft={t:"linear",a:135,c:["#ff9d6c","#3a251b"]};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -7661,7 +7686,7 @@ var ACTIONS=[
  {id:"ripple",l:"Ripple delete",key:"Delete",code:"Delete",shift:1},
  {id:"undo",l:"Undo",key:"z",code:"KeyZ",ctrl:1},
  {id:"redo",l:"Redo",key:"z",code:"KeyZ",ctrl:1,shift:1},
- {id:"dup",l:"Duplicate clip",key:"d",code:"KeyD",ctrl:1},
+ {id:"dup",l:"Duplicate clip",key:"d",code:"KeyD",alt:1},
  {id:"copy",l:"Copy clip",key:"c",code:"KeyC",ctrl:1},
  {id:"paste",l:"Paste clip",key:"v",code:"KeyV",ctrl:1},
  {id:"tsel",l:"Selection tool",key:"v",code:"KeyV"},
@@ -7678,7 +7703,7 @@ var ACTIONS=[
  {id:"jrev",l:"Shuttle reverse (J)",key:"j",code:"KeyJ"},
  {id:"jstop",l:"Stop shuttle (K)",key:"k",code:"KeyK"},
  {id:"jfwd",l:"Shuttle forward (L)",key:"l",code:"KeyL"},
- {id:"palette",l:"Command palette",key:"k",code:"KeyK",ctrl:1},
+ {id:"palette",l:"Command palette",key:"p",code:"KeyP",ctrl:1,shift:1},
  {id:"zclip",l:"Zoom to selected clip",key:"Z",code:"KeyZ",shift:1},
  {id:"zin",l:"Zoom timeline in",fn:function(){ zoomBy(1.4); }},
  {id:"zout",l:"Zoom timeline out",fn:function(){ zoomBy(1/1.4); }},
@@ -7688,7 +7713,7 @@ var ACTIONS=[
  {id:"addcap",l:"Add caption at playhead",fn:function(){ if(window.AMIYO_CAPTIONS&&window.AMIYO_CAPTIONS.add) window.AMIYO_CAPTIONS.add(); }}
 ];
 function zoomBy(f){ var ts=document.getElementById("timelineScroll"), lw=(typeof labelW==="function")?labelW():100; if(window.amiyoZoomBy) window.amiyoZoomBy(f,ts?lw+(ts.clientWidth-lw)/2:undefined); }
-function builtin(a){ var k=a.key===" "?"Space":(a.key.length===1?a.key.toUpperCase():a.key); return (a.ctrl?"Ctrl+":"")+(a.shift?"Shift+":"")+k; }
+function builtin(a){ var k=a.key===" "?"Space":(a.key.length===1?a.key.toUpperCase():a.key); return (a.ctrl?"Ctrl+":"")+(a.alt?"Alt+":"")+(a.shift?"Shift+":"")+k; }
 var BY={}; ACTIONS.forEach(function(a){ BY[a.id]=a; });
 /* keys the editor already uses on their own: refused so a custom key never silently replaces them */
 var RESERVED_BARE={KeyV:1,KeyC:1,KeyH:1,KeyZ:1,KeyS:1,KeyI:1,KeyO:1,KeyM:1,KeyJ:1,KeyK:1,KeyL:1,KeyY:1,KeyU:1,KeyN:1,Space:1,Home:1,End:1,ArrowLeft:1,ArrowRight:1,ArrowUp:1,ArrowDown:1,Delete:1,Backspace:1,Escape:1,Enter:1,Tab:1,Comma:1,Period:1,Semicolon:1,Quote:1,BracketLeft:1,BracketRight:1,Slash:1,Backslash:1};
@@ -7721,7 +7746,7 @@ function fire(a){
   if(a.fn){ try{ a.fn(); }catch(err){ try{ console.error("custom shortcut",err); }catch(_){window.__swl&&window.__swl(_)} } return; }
   synth=true;
   try{
-    var o={key:a.key,code:a.code,ctrlKey:!!a.ctrl,shiftKey:!!a.shift,altKey:false,metaKey:false,bubbles:true,cancelable:true};
+    var o={key:a.key,code:a.code,ctrlKey:!!a.ctrl,shiftKey:!!a.shift,altKey:!!a.alt,metaKey:false,bubbles:true,cancelable:true};
     var tgt=document.body||document;
     tgt.dispatchEvent(new KeyboardEvent("keydown",o));
     tgt.dispatchEvent(new KeyboardEvent("keyup",o));
@@ -7851,7 +7876,7 @@ var stats={labelHits:0,labelMiss:0,durHits:0,durMiss:0,clipHits:0,clipMiss:0};
 /* label width: a CSS read that was repeated for every clip */
 var oLW=window.labelW, lw=0, lwT=-1e9;
 if(typeof oLW==="function"){
-  window.labelW=function(){ var t=now(); if(t-lwT<400&&lw){ stats.labelHits++; return lw; } stats.labelMiss++; lw=oLW.apply(this,arguments); lwT=t; return lw; };
+  window.labelW=function(){ stats.labelHits++; return oLW.apply(this,arguments); };   /* labelW keeps its own copy, and drops it when the headers change width; a second copy here went stale */
   var drop=function(){ lwT=-1e9; };
   window.addEventListener("resize",drop); window.addEventListener("orientationchange",drop);
 }
@@ -8477,7 +8502,7 @@ try{ window.AMIYO_EDITOR_BUILD="step134-power-select"; }catch(e){window.__swl&&w
 /* Step 2 — Clip colour labels. Give clips one of 8 colours (a stripe on the clip in the timeline), then select every clip with the same colour. Saved with the project. */
 (function(){
 "use strict";
-var COLORS=[["Red","#ff5d5d"],["Orange","#ff9a3d"],["Yellow","#ffd84a"],["Green","#4cd48a"],["Cyan","#ef7436"],["Blue","#ff925b"],["Purple","#a56bff"],["Pink","#ff6bb5"]];
+var COLORS=[["Red","#ff5d5d"],["Orange","#ff9a3d"],["Yellow","#ffd84a"],["Green","#4cd48a"],["Cyan","#36d9ef"],["Blue","#5ba5ff"],["Purple","#a56bff"],["Pink","#ff6bb5"]];
 var P=window.amiyoPower; if(!P) return;
 function hex(n){ for(var i=0;i<COLORS.length;i++) if(COLORS[i][0]===n) return COLORS[i][1]; return null; }
 function paint(){
@@ -8527,10 +8552,10 @@ try{ window.AMIYO_EDITOR_BUILD="step135-labels"; }catch(e){window.__swl&&window.
    Editor step 136 (round 5, step 1 of 10): VIDEO STABILIZER
    Before: shaky hand-held clips could not be steadied at all.
    Now: Effects tab > Stabilize. The clip is read on this device (no upload), the picture's up/down and
-   left/right shake is measured every few frames, smoothed, and written as ordinary position keyframes
+   left/right shake is measured on every frame, smoothed, and written as ordinary position keyframes
    with a small zoom so no edges show. Light / Normal / Strong smoothness, instant re-apply after the first
    analysis, Cancel while it works, one undo step, and Remove puts the clip back.
-   Limits: it corrects shake in position only (not rotation or wobble), samples about 12 times a second.
+   Limits: it corrects shake in position only (not rotation or wobble).
    ========================================================================= */
 (function(){
 "use strict";
@@ -8600,16 +8625,16 @@ async function analyze(f){
       v.onloadeddata=function(){ clearTimeout(t); res(); };
       v.onerror=function(){ clearTimeout(t); rej(new Error("This browser cannot read the video. Try Convert first.")); };
     });
-    var dur=c.duration, sp=c.speed||1, ip=c.inPoint||0, step=Math.max(1/12,dur/600), n=Math.max(2,Math.ceil(dur/step)+1);
-    var W=96, H=54, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+    var dur=c.duration, sp=c.speed||1, ip=c.inPoint||0, fps=Math.max(12,Math.min(60,(f.asset.fps>0?f.asset.fps:30)/sp)), step=Math.max(1/Math.min(fps,30),dur/3000), n=Math.max(2,Math.ceil(dur/step)+1);   /* every frame: 12 looks a second missed hand shake completely (it comes 3 to 10 times a second), so the picture was hardly steadier */
+    var W=240, H=135, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
     var g=cv.getContext("2d",{willReadFrequently:true}), pc=null, pr=null, px=[0], py=[0], ts=[0], lowc=0, i;
     for(i=0;i<n;i++){
       if(S.cancel) throw new Error("Cancelled");
-      var t=Math.min(dur,i*step), src=Math.max(0,Math.min((v.duration||1e9)-.05,ip+t*sp));
+      var t=Math.min(dur,i*step), src=Math.max(0,Math.min((v.duration||1e9)-.05,ip+t*sp+.4/fps));   /* aim inside the frame, not at its edge */
       await seek(v,src); g.drawImage(v,0,0,W,H);
       var d=g.getImageData(0,0,W,H).data, col=prof(d,W,H,0), row=prof(d,W,H,1);
       if(pc){
-        var ex=est(pc,col,8), ey=est(pr,row,6), dx=0, dy=0;
+        var ex=est(pc,col,16), ey=est(pr,row,12), dx=0, dy=0;
         if(ex.r>=.4) dx=ex.s/W; else lowc++;
         if(ey.r>=.4) dy=ey.s/H;
         px.push(px[i-1]+dx); py.push(py[i-1]+dy); ts.push(t);
@@ -8746,6 +8771,7 @@ function geom(cell,clip,pip){
   var cw=x1-x0, ch=y1-y0, s=Math.max(ch,cw*(W/H)/ar);
   return {x:(x0+x1)/2,y:(y0+y1)/2,scale:s,crop:(x0>0||y0>0||x1<1||y1<1)?{l:x0,t:y0,r:1-x1,b:1-y1}:null};
 }
+window.AMIYO_LAYOUTS={list:LAYS,apply:apply};   /* read by the universal search */
 function apply(L){
   var t=targets();
   if(t.length<2){ say("Select two or more clips (Ctrl-click), or put clips on separate video tracks at the playhead."); return; }
@@ -8994,7 +9020,9 @@ function liveDlg(){
   g.forEach(function(v,i){ var t=document.getElementById("eqv"+i); if(t) t.textContent=(v>0?"+":"")+v+" dB"; });
   drawCurve();
 }
-async function setPreset(k){
+function setPreset(k){ return window.amiyoOneUndo(k==="off"?"Equalizer off":"Equalizer: "+PRE[k].n,function(){ return putPreset(k); }); }
+async function putPreset(k){
+  if(k==="off"&&X.sel().length&&!X.soundHas("eqFx")) return X.say("The equalizer is already off");
   var ids=await targets(); if(!ids.length) return;
   window.transact(k==="off"?"Equalizer off":"Equalizer: "+PRE[k].n,function(){
     allClips().forEach(function(c){ if(ids.indexOf(c.id)<0) return; if(k==="off") delete c.eqFx; else c.eqFx={p:k,g:PRE[k].g.slice(),hp:PRE[k].hp,lp:PRE[k].lp}; });
@@ -9174,6 +9202,8 @@ async function makeReversed(a,inP,len){
   if(!a) throw new Error("no media");
   if(len>MAXSEC) throw new Error("The part of the clip used is longer than "+(MAXSEC/60)+" minutes");
   if(a.size&&a.size>MAXMB*1048576) throw new Error("The media file is larger than "+MAXMB+" MB");
+  var rk=[a.id,inP.toFixed(3),len.toFixed(3)].join("|"), had=Object.keys(project.assets).map(function(k){ return project.assets[k]; }).filter(function(x){ return x.revKey===rk; })[0];
+  if(had) return {id:had.id,dur:had.duration};   /* reversed before: use that sound again instead of adding another copy */
   var url=await ensureUrl(a); if(!url) throw new Error("media not available");
   var ab=await (await fetch(url)).arrayBuffer();
   var OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!OAC) throw new Error("This browser cannot read audio");
@@ -9184,9 +9214,10 @@ async function makeReversed(a,inP,len){
   var bytes=wavBytes(chans,sr,i0,i1), base=String(a.name||"clip").replace(/\.[^.]+$/,"");
   var name="Reversed – "+base+" ("+(Math.round(inP*10)/10)+"s).wav";
   var file=new File([bytes],name,{type:"audio/wav"});
-  await importFiles([file]);
+  await window.amiyoImportQuiet([file]);
   var made=null; Object.keys(project.assets).forEach(function(k){ if(project.assets[k].name===name) made=project.assets[k]; });
   if(!made) throw new Error("The reversed sound could not be added");
+  made.revKey=rk; made.duration=(i1-i0)/sr;
   return {id:made.id,dur:(i1-i0)/sr};
 }
 function selectOnly(c){ selectedClipId=c.id; project.tracks.forEach(function(t){ t.clips.forEach(function(k){ k.selected=(k.id===c.id); }); }); }
@@ -9240,13 +9271,16 @@ async function reverseAudio(x){
   });
   return "on";
 }
-X.reverseClip=async function(){
+X.reverseClip=function(){ return window.amiyoOneUndo("Reverse clip",reverseClip); };
+async function reverseClip(){
   if(working) return say("Still working on the last reverse…");
   var l=X.sel(); if(!l.length) return say("Select a video or audio clip first");
   var list=l.filter(function(x){
     var c=x.clip, a=assetOf(c); if(!a||c.freeze||c.kind==="text"||c.kind==="adjustment") return false;
     return (x.track.kind==="video"&&a.type==="video")||x.track.kind==="audio";
   });
+  var own={}; list.forEach(function(x){ if(x.track.kind==="video"&&x.clip.audioDetached) own[x.clip.audioDetached]=1; });
+  list=list.filter(function(x){ return !own[x.clip.id]; });   /* a clip's own sound turns with its picture; with both selected it was turned twice, so back to forwards */
   if(!list.length) return say("Reverse works on video clips and audio clips (not photos or text)");
   working=true; var on=0, off=0, notes=[];
   try{
@@ -9263,7 +9297,7 @@ X.reverseClip=async function(){
   if(!m) m="Nothing was reversed";
   if(notes.length) m+=". "+notes.join("; ");
   say(m+(on?". Run it again to turn it back.":"."),5200);
-};
+}
 
 /* ---- timeline badge ---- */
 var css=document.createElement("style"); css.textContent=".clip .x-rev{position:absolute;left:4px;bottom:3px;font-size:10px;line-height:14px;padding:0 4px;border-radius:5px;background:rgba(0,0,0,.6);border:1px solid rgba(255,178,140,.65);z-index:3;pointer-events:none}";
@@ -9344,7 +9378,7 @@ function fileType(){
 function audioAuto(){ try{ var f=document.getElementById("expFast"); return (f&&f.type==="checkbox"&&!f.checked)?AUDIO_REC_BPS:AUDIO_BPS; }catch(e){ return AUDIO_BPS; } }
 /* pure maths, also exposed for testing */
 function estimate(o){
-  var d=o.cw?[o.cw,o.ch]:dimsFor(o.h), vb=window.__amiyoXBps>0?window.__amiyoXBps:(o.bps>0?o.bps:videoBps(d,o.fps))*(window.__amiyoXQ||1), ab=o.sound?(window.__amiyoXAbps||audioAuto()):0, total=vb*(window.__amiyoXBps>0?OVER_CBR:OVER_VBR)+ab;   /* the most the file can weigh (see OVER_*) */
+  var d=o.cw?[o.cw,o.ch]:dimsFor(o.h), vb=window.__amiyoXBps>0?window.__amiyoXBps:(o.bps>0?o.bps:videoBps(d,o.fps))*(window.__amiyoXQ||1)*(window.amiyoCodecScale?window.amiyoCodecScale():1), ab=o.sound?(window.__amiyoXAbps||audioAuto()):0, total=vb*(window.__amiyoXBps>0?OVER_CBR:OVER_VBR)+ab;   /* the most the file can weigh (see OVER_*) */
   var end=Math.max(1,o.end), ps=o.ps||0, n=ps?Math.max(1,Math.ceil((end-0.5)/ps)):1, from=ps?Math.min(n,Math.max(1,o.from||1)):1;
   var spanStart=ps?(from-1)*ps:0, span=Math.max(1,end-spanStart), parts=n-from+1;
   var perFileSecs=ps?Math.min(ps,end):end, perFile=total*perFileSecs/8, all=total*span/8;
@@ -9597,7 +9631,7 @@ async function importFile(file){
     if(file.size>5*1048576) throw new Error("That file is over 5 MB.");
     var r=parseSubs(await readFileText(file));
     if(!r.cues.length) throw new Error("No captions were found. Use an .srt or .vtt file.");
-    if(!document.getElementById("subRoot")) open();
+    var sr=document.getElementById("subRoot"); if(!sr||!sr.offsetParent) open();   /* a closed window keeps its content: it must be opened again, or the preview stays invisible */
     var have=caps(), same=0; if(have.length){ var key={}; have.forEach(function(x){ key[Math.round(x.c.start*10)+"|"+String(x.c.text||"").replace(/\s+/g," ").trim()]=1; }); r.cues.forEach(function(q){ if(key[Math.round(q.start*10)+"|"+q.text.replace(/\s+/g," ")]) same++; }); }
     S.imp={name:file.name,cues:r.cues,skipped:r.skipped,mode:(have.length&&same>=r.cues.length*.5)?"replace":"add",dup:same,offset:0,stretch:1};
     renderImp();
@@ -9760,12 +9794,12 @@ var STATIC=[
  ["Editing",",","Insert source clip at playhead (three-point editing)"],
  ["Editing",".","Overwrite source clip at playhead (three-point editing)"],
  ["Editing","Delete","Delete selected clip"],
- ["Editing","Ctrl/Cmd+D","Duplicate clip"],["Editing","Ctrl/Cmd+C","Copy clip"],["Editing","Ctrl/Cmd+V","Paste clip"],
+ ["Editing","Alt+D","Duplicate clip"],["Editing","Ctrl/Cmd+C","Copy clip"],["Editing","Ctrl/Cmd+V","Paste clip"],
  ["Editing","Ctrl/Cmd+Z","Undo"],["Editing","Ctrl/Cmd+Shift+Z","Redo"],
  ["Selecting","Ctrl/Cmd+A","Select all clips"],
  ["Timeline","Magnet button","Toggle snapping"],["Timeline","Zoom slider","Timeline zoom"],
  ["Timeline","Shift + Z","Zoom timeline to selected clip"],["Timeline","+  /  −","Zoom timeline in / out"],
- ["General","Ctrl/Cmd+K","Command palette"],["General","Ctrl/Cmd+S","Download project file"],
+ ["General","Ctrl/Cmd+Shift+P","Command palette"],["General","Ctrl/Cmd+S","Download project file"],
  ["General","Esc","Close dialog / deselect"],["General","?","Open this shortcuts panel"],
  ["General","Ctrl + E","Open Export"],["General","Ctrl + \\","Focus mode (hide panels)"],
  ["General","Ctrl + Shift + S","Save current frame as picture"],
@@ -9774,6 +9808,7 @@ var STATIC=[
  ["Mouse & touch","Click timecode","Jump to a typed time"],
  ["Mouse & touch","Hover ruler","Show time under cursor"]
 ];
+window.amiyoShortcutList=function(){ return STATIC.map(function(r){ return [r[1],r[2]]; }).concat((window.amiyoX&&window.amiyoX.shortcuts)||[]); };
 /* shortcuts that later steps register get a category from their wording */
 var CLASS=[
  ["Audio",/sound|audio|volume|loudness|fade|voice|mute|silen|equaliz|\beq\b/i],
@@ -9921,7 +9956,7 @@ function renderList(){
   var sets=setsNow(), searching=sets.some(function(t){ return t.length; }), hits=search(S.list,sets,S.g), tk=[]; sets.forEach(function(t){ tk=tk.concat(t); });
   var h="";
   if(!hits.length){
-    h='<div class="sk-none">'+(searching?'No shortcut matches “'+esc(S.q)+'”.<br>Try the action (“split”, “volume”, “undo”) or the keys (“ctrl s”, “shift z”). Looking for a tool that has no key? Press / to search all tools, or Ctrl/Cmd+K for every command.':'Nothing in this category.')+'</div>';
+    h='<div class="sk-none">'+(searching?'No shortcut matches “'+esc(S.q)+'”.<br>Try the action (“split”, “volume”, “undo”) or the keys (“ctrl s”, “shift z”). Looking for a tool that has no key? Press / to search all tools, or Ctrl/Cmd+Shift+P for every command.':'Nothing in this category.')+'</div>';
     host.className="sk-list";
   }else if(searching){
     host.className="sk-list"; h=hits.map(function(e){ return row(e,tk,S.g==="All"); }).join("");
@@ -11806,15 +11841,16 @@ window.__amiyoKeyCap=window.__amiyoKeyCap||function(d){return d;};
   function mut(label,fn){ var c=cur(); if(!c) return toast("Select a clip on the timeline first"); if(!eligible(c)) return toast("Green screen works on video and picture clips");
     var id=c.id; transact(label,function(){ var cl=find(id); if(!cl) return; cl.chromaKey=cl.chromaKey||JSON.parse(JSON.stringify(DEF)); fn(cl.chromaKey,cl); });
     try{ renderInspector(); }catch(e){ window.__swl&&window.__swl(e); } try{ scheduleAutosave(); }catch(e){} try{ renderPreviewFrame(); }catch(e){ window.__swl&&window.__swl(e); } }
+  function note(m){ setTimeout(function(){ toast(m,2200); },0); }
   var api={
-    key:function(){ mut("Chroma key on/off",function(k){ k.enabled=!k.enabled; }); },
+    key:function(){ mut("Chroma key on/off",function(k){ k.enabled=!k.enabled; note("Green screen key "+(k.enabled?"on":"off")); }); },
     preset:function(n){ mut("Key strength: "+n,function(k){ var p=PRE[n]; for(var f in p) k[f]=p[f]; k.spillSuppress=true; k.ycc=true; k.enabled=true; }); },
     alpha:function(){ mut("Alpha view",function(k){ k.matte=!k.matte; if(k.matte) k.view="composite"; k.enabled=true; }); },
     status:function(){ mut("Status view",function(k){ k.view=k.view==="status"?"composite":"status"; k.matte=false; k.enabled=true; }); },
     compare:function(){ mut("Before / After",function(k){ var on=k.cmp&&k.cmp.mode&&k.cmp.mode!=="off"; k.cmp={mode:on?"off":"v",pos:(k.cmp&&k.cmp.pos)||50}; k.enabled=true; }); },
-    core:function(){ mut("Core fill",function(k){ k.coreFill=k.coreFill>0?0:60; }); },
-    flicker:function(){ mut("Flicker fix",function(k){ k.tsmooth=k.tsmooth>0?0:50; }); },
-    speed:function(m){ mut("Key speed: "+m,function(k){ if(m==="normal") delete k.speedMode; else k.speedMode=m; }); },
+    core:function(){ mut("Core fill",function(k){ k.coreFill=k.coreFill>0?0:60; if(k.coreFill) k.enabled=true; note("Core fill "+(k.coreFill?"on":"off")); }); },
+    flicker:function(){ mut("Flicker fix",function(k){ k.tsmooth=k.tsmooth>0?0:50; if(k.tsmooth) k.enabled=true; note("Flicker fix "+(k.tsmooth?"on":"off")); }); },
+    speed:function(m){ mut("Key speed: "+m,function(k){ if(m==="normal") delete k.speedMode; else k.speedMode=m; note("Key quality: "+m+(k.enabled?"":" (used once the key is on)")); }); },
     motion:function(t){ var k=K(); if(!k||!k.bg||!k.bg.mode||k.bg.mode==="off") return toast("Turn on Replace background first (Chroma Key in the Inspector)");
       mut("Background motion",function(kk){ var on=kk.bg.motion&&kk.bg.motion.type===t; kk.bg.motion={type:on?"none":t,amount:(kk.bg.motion&&kk.bg.motion.amount)||15}; }); },
     copy:function(){ var c=cur(); var g=window.__amiyoGs2&&window.__amiyoGs2.keys; if(!c||!c.chromaKey) return toast("Select a keyed clip first"); if(g&&g.copy(c.id)) toast("Key settings copied. Select another clip and press Paste Key.",3500); },
@@ -11838,7 +11874,7 @@ window.__amiyoKeyCap=window.__amiyoKeyCap||function(d){return d;};
   var rp=window.renderPreviewFrame; if(typeof rp==="function") window.renderPreviewFrame=function(){ var r=rp.apply(this,arguments); upd(); return r; };
   setInterval(upd,700);
   if(window.__amiyoGsPro) window.__amiyoGsPro.auto=function(){ var c=null; try{ var f=getClip(); c=f&&f.clip; }catch(e){} if(!c) return toast("Select a clip on the timeline first");
-    if(!c.chromaKey||!c.chromaKey.enabled) return toast("Turn the key on first (Key On/Off)"); try{ renderInspector(); }catch(e){} var b=document.getElementById("ckAuto"); if(b) b.click(); else toast("Open Chroma Key in the Inspector once, then try again"); };
+    if(!c.chromaKey||!c.chromaKey.enabled) window.__amiyoGsPro.key(); if(!(c=(getClip()||{}).clip)||!c.chromaKey||!c.chromaKey.enabled) return; try{ renderInspector(); }catch(e){} var b=document.getElementById("ckAuto"); if(b) b.click(); else toast("Open Chroma Key in the Inspector once, then try again"); };
 })();
 
 ;
@@ -15974,7 +16010,7 @@ try{ window.AMIYO_EDITOR_BUILD="step180-textpresets"; }catch(e){}
       if(typeof window.importFiles!=="function") throw new Error("the media library is not ready");
       var ty=String(cur.blob.type||"image/png").split(";")[0], ext=/jpe?g/.test(ty)?"jpg":/webp/.test(ty)?"webp":"png", name="ai-image-"+stamp()+"."+ext;
       var file=new File([cur.blob],name,{type:ty}), before=Object.keys(project.assets||{});
-      await window.importFiles([file]);
+      await window.amiyoImportQuiet([file]);
       var id=Object.keys(project.assets||{}).filter(function(k){ return before.indexOf(k)<0&&project.assets[k].name===name; })[0];
       if(!id) throw new Error("the picture could not be imported");
       if(toTl){ var secs=parseFloat(String(($("imDur")&&$("imDur").value)||"5").replace(",","."));  if(!(secs>=0.5&&secs<=600)) secs=5; try{ project.assets[id].duration=secs; }catch(e){} (window.addAssetToTimeline||addAssetToTimeline)(id); out("Added to the timeline at the playhead. Undo removes it.","ok"); }
@@ -17054,7 +17090,7 @@ try{ window.AMIYO_EDITOR_BUILD="step180-textpresets"; }catch(e){}
         for(var i=0;i<items.length;i++){
           say("Making voiceover "+(i+1)+" of "+items.length+"\u2026"); bar(i/items.length);
           var blob=await tts(items[i].text,ac.signal), name="dub_"+(langCode||"x")+"_"+(i+1)+"_"+Date.now().toString(36)+"."+ext(blob);
-          await window.importFiles([new File([blob],name,{type:blob.type||"audio/mpeg"})]);
+          await window.amiyoImportQuiet([new File([blob],name,{type:blob.type||"audio/mpeg"})]);
           var a=null; Object.keys(project.assets).forEach(function(k){ if(project.assets[k].name===name) a=project.assets[k]; });
           if(!a) throw new Error("a voiceover file could not be added to the media library");
           a.tags=(a.tags||[]).concat(["voice-over","dub"]); made.push(a);

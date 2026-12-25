@@ -1658,7 +1658,7 @@ A.panels.push(function(ex,f){
   w.querySelector("#ppEase").onchange=e=>set({ease:e.target.value});
   w.querySelector("#ppInD").oninput=e=>{ w.querySelector("#ppInDV").textContent=(e.target.value/10).toFixed(1)+"s"; set({inDur:e.target.value/10}); };
   w.querySelector("#ppOutD").oninput=e=>{ w.querySelector("#ppOutDV").textContent=(e.target.value/10).toFixed(1)+"s"; set({outDur:e.target.value/10}); };
-  w.querySelector("#ppAnPlay").onclick=()=>{ try{ seekTo(Math.max(0,c.start-.2)); }catch(_){ currentTime=Math.max(0,c.start-.2); } const pb=document.getElementById("playBtn"); if(pb&&!isPlaying) pb.click(); };
+  w.querySelector("#ppAnPlay").onclick=()=>{ setCurrentTime(Math.max(0,c.start-.2)); const pb=document.getElementById("playBtn"); if(pb&&!isPlaying) pb.click(); };
 });
 try{ window.AMIYO_EDITOR_BUILD="pip-step78-animations"; }catch(_){}
 })();
@@ -2624,7 +2624,9 @@ function fit(){
   if(!on()){ root.classList.remove("amiyo-smartrows"); return; }
   var n=tr.querySelectorAll(".track-row").length||1, avail=sc.clientHeight-(ru?ru.offsetHeight:28)-2;
   var h=Math.max(34,Math.min(64,Math.floor(avail/n)));
-  root.style.setProperty("--sr-h",h+"px"); root.classList.add("amiyo-smartrows");
+  /* the S / M / L track height control owns the height when it is on screen; both used to write --sr-h on every edit and undo each other */
+  if(!document.querySelector(".pp-rowh")) root.style.setProperty("--sr-h",h+"px");
+  root.classList.add("amiyo-smartrows");
 }
 function sched(){ if(q) return; q=setTimeout(fit,60); }
 window.AMIYO_SMARTROWS={fit:fit,enabled:on,set:function(v){ try{ localStorage.setItem(KEY,v?"1":"0"); }catch(e){} fit(); }};
@@ -3109,7 +3111,7 @@ X.add({id:"selftest",group:"Info",label:"Run PiP+ self-test",needs:false,run:sho
   function saved(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
   function apply(m){ root.setAttribute("data-theme",m); var b=document.getElementById("vsThemeBtn");
     if(b){ b.textContent=m==="light"?"\u263E":"\u2600"; b.title=m==="light"?"Switch to dark mode":"Switch to light mode"; b.setAttribute("aria-label",b.title); b.setAttribute("aria-pressed",m==="light"?"true":"false"); }
-    try{ var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content=m==="light"?"#f3efe7":"#0a0908"; }catch(e){} }
+    try{ var mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content=m==="light"?"#ffffff":"#0a0908"; }catch(e){} }
   var mode=saved()||"dark";
   apply(mode);
   function toggle(){ mode=mode==="light"?"dark":"light"; try{ localStorage.setItem(KEY,mode); }catch(e){} apply(mode); }
@@ -4265,7 +4267,7 @@ try{ window.AMIYO_EDITOR_BUILD="lib-step157-tags"; }catch(e){}
    purple) or clear it, shift a label by one color, and select every file with a label. Also gives a quick label legend. */
 (function(){"use strict";
 var X=window.AMIYO_LIBX, M=window.amiyoMediaLib; if(!X||!X.selectIds||X.label) return;
-var COL=["red","orange","yellow","green","blue","purple"], HEX={red:"#e5534b",orange:"#e08a3c",yellow:"#e6c84a",green:"#4cae6a",blue:"#ef773b",purple:"#9a6ad6"};
+var COL=["red","orange","yellow","green","blue","purple"], HEX={red:"#e5534b",orange:"#e08a3c",yellow:"#e6c84a",green:"#4cae6a",blue:"#3b86ef",purple:"#9a6ad6"};
 function need(){ var s=X.sel(); if(!s.length) X.toast("Select one or more files first (Select button)"); return s; }
 X.label=function(list,c){ list.forEach(function(i){ if(c) i.label=c; else delete i.label; }); X.save(list); };
 COL.forEach(function(c){ X.add({id:"lx_lab_"+c,group:"Labels",label:"● Label selected "+c,run:function(){ var s=need(); if(!s.length) return; X.label(s,c); X.toast(s.length+" labeled "+c); }}); });
@@ -5631,7 +5633,7 @@ var last="";
 function note(e){ var t=e.target, c=t&&t.closest&&t.closest(".mcard[data-lib]"); if(c) last=c.dataset.lib; }
 ["pointerdown","contextmenu","touchstart","focusin"].forEach(function(n){ document.addEventListener(n,note,true); });
 X.css("libq-ctx-css",".mctx{max-height:min(78vh,640px);overflow-y:auto;overscroll-behavior:contain}.mctx .lq-h{padding:8px 10px 3px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#847a6b;font-weight:700}.mctx .lq-row{display:flex;gap:2px;padding:2px 4px}.mctx .lq-row button{min-height:38px;flex:1;padding:4px 2px;text-align:center;font-size:13px}.mctx .lq-dot{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle}.mctx .lq-hr{height:1px;background:#2e281f;margin:4px 6px}");
-var HEX={red:"#e5534b",orange:"#e08a3c",yellow:"#e6c84a",green:"#4cae6a",blue:"#ef773b",purple:"#9a6ad6"};
+var HEX={red:"#e5534b",orange:"#e08a3c",yellow:"#e6c84a",green:"#4cae6a",blue:"#3b86ef",purple:"#9a6ad6"};
 /* [action id, label, only for one file, only for video/sound] */
 var GROUPS=[
  ["Preview",[["lx_quick","Quick look",1,0],["lx_props","Properties…",0,0],["lw_tech","Technical info…",1,1]]],
@@ -5742,12 +5744,12 @@ function png(c,name){ return new Promise(function(res){ c.toBlob(function(b){ re
 function hexOk(h){ return /^#[0-9a-f]{6}$/i.test(h||""); }
 X.niMatte=function(color,name){ var c=cv(), g=c.getContext("2d"); if(color){ g.fillStyle=color; g.fillRect(0,0,c.width,c.height); } return png(c,name); };
 X.niBars=function(){ var c=cv(), g=c.getContext("2d"), W=c.width, H=c.height;
-  var top=["#c0c0c0","#c0c000","#c04000","#00c000","#c000c0","#c00000","#c04000"], mid=["#c04000","#131313","#c000c0","#131313","#c04000","#131313","#c0c0c0"];
+  var top=["#c0c0c0","#c0c000","#00c0c0","#00c000","#c000c0","#c00000","#0000c0"], mid=["#0000c0","#131313","#c000c0","#131313","#00c0c0","#131313","#c0c0c0"];
   var h1=Math.round(H*0.67), h2=Math.round(H*0.08), w=W/7;
   top.forEach(function(col,i){ g.fillStyle=col; g.fillRect(Math.round(i*w),0,Math.ceil(w),h1); });
   mid.forEach(function(col,i){ g.fillStyle=col; g.fillRect(Math.round(i*w),h1,Math.ceil(w),h2); });
   var y=h1+h2, h3=H-y, u=W/6;
-  [["#4c1900",0],["#ffffff",1],["#32006a",2]].forEach(function(p){ g.fillStyle=p[0]; g.fillRect(Math.round(p[1]*u),y,Math.ceil(u),h3); });
+  [["#00214c",0],["#ffffff",1],["#32006a",2]].forEach(function(p){ g.fillStyle=p[0]; g.fillRect(Math.round(p[1]*u),y,Math.ceil(u),h3); });
   g.fillStyle="#131313"; g.fillRect(Math.round(3*u),y,Math.ceil(W-3*u),h3);
   [["#030303",3.0],["#131313",3.5],["#242424",4.0]].forEach(function(p){ g.fillStyle=p[0]; g.fillRect(Math.round(p[1]*u),y,Math.ceil(u*0.5),h3); });
   g.fillStyle="#fff"; g.font="700 "+Math.round(H/18)+"px system-ui,sans-serif"; g.textAlign="center"; g.fillText("AMIYO · "+c.width+"×"+c.height,W/2,h1-Math.round(H/30)); return png(c,"Bars "+c.width+"x"+c.height+".png"); };
@@ -6646,7 +6648,7 @@ function need(){ var s=X.sel().filter(function(i){ return (i.type==="video"||i.t
 async function levels(it){
   var b=await M.getBlob(it); if(!b) return {err:"The file is missing"}; if(b.size>MAXB) return {err:"Too big to analyse (over 400 MB)"};
   var buf=await b.arrayBuffer(), AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
-  try{ var ab=await new Promise(function(res,rej){ ctx.decodeAudioData(buf,res,rej); }); var d=ab.getChannelData(0), sr=ab.sampleRate, win=Math.floor(sr*0.05), n=Math.floor(d.length/win), out=new Float32Array(n);
+  try{ var ab=await new Promise(function(res,rej){ ctx.decodeAudioData(buf).then(res,rej); }); var d=ab.getChannelData(0), sr=ab.sampleRate, win=Math.floor(sr*0.05), n=Math.floor(d.length/win), out=new Float32Array(n);
     for(var k=0;k<n;k++){ var s=0, o=k*win; for(var j=0;j<win;j+=4){ var v=d[o+j]; s+=v*v; } out[k]=10*Math.log10(s/(win/4)+1e-12); }
     return {db:out,step:0.05,dur:ab.duration}; }
   catch(e){ return {err:"No sound could be read"}; } finally { try{ ctx.close(); }catch(e){} }
@@ -6691,7 +6693,7 @@ var MAXB=400*1048576;
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 async function env(it){ var b=await M.getBlob(it); if(!b) throw new Error("The file “"+it.name+"” is missing"); if(b.size>MAXB) throw new Error("“"+it.name+"” is too big to analyse (over 400 MB)");
   var AC=window.AudioContext||window.webkitAudioContext, ctx=new AC(); 
-  var buf=await b.arrayBuffer(), a; try{ a=await new Promise(function(res,rej){ ctx.decodeAudioData(buf,res,rej); }); }catch(e){ try{ ctx.close(); }catch(_){} throw new Error("No sound in “"+it.name+"”"); }
+  var buf=await b.arrayBuffer(), a; try{ a=await new Promise(function(res,rej){ ctx.decodeAudioData(buf).then(res,rej); }); }catch(e){ try{ ctx.close(); }catch(_){} throw new Error("No sound in “"+it.name+"”"); }
   var d=a.getChannelData(0), sr=a.sampleRate, win=Math.floor(sr*0.01), n=Math.min(Math.floor(d.length/win),9000), out=new Float32Array(n), m=0;
   for(var k=0;k<n;k++){ var s=0, o=k*win; for(var j=0;j<win;j+=2) s+=Math.abs(d[o+j]); out[k]=s/(win/2); m+=out[k]; } m/=n||1; var sd=0; for(k=0;k<n;k++){ out[k]-=m; sd+=out[k]*out[k]; } sd=Math.sqrt(sd/(n||1))||1; for(k=0;k<n;k++) out[k]/=sd;
   try{ ctx.close(); }catch(_){} return {e:out,dur:a.duration}; }
@@ -6924,7 +6926,7 @@ try{ window.AMIYO_EDITOR_BUILD="ls-step03-cornerpin"; }catch(e){}
 var LS=window.AMIYO_LS; if(!LS||!LS.padFns||LS.frames) return;
 LS.def("frameSize",{label:"Frame thickness",min:20,max:100,def:50,unit:"%",group:"Frame"});
 var STY=[["phone","Phone"],["tablet","Tablet"],["laptop","Laptop"],["tv","TV / monitor"],["browser","Browser"],["polaroid","Polaroid"]];
-var COL={black:["#2a2a31","#07070a","#8d8d99"],white:["#ffffff","#dcdce2","#b9b9c4"],silver:["#e6e7ec","#9a9ca6","#ffffff"],gold:["#f1d9a0","#a98643","#fff0c8"],blue:["#a7410e","#332016","#f4a37b"]};
+var COL={black:["#2a2a31","#07070a","#8d8d99"],white:["#ffffff","#dcdce2","#b9b9c4"],silver:["#e6e7ec","#9a9ca6","#ffffff"],gold:["#f1d9a0","#a98643","#fff0c8"],blue:["#0e4ea7","#162233","#7badf4"]};
 LS.frames=STY; LS.frameColors=COL;
 LS.on.push(function(p){ return !!p.frame; }); LS.meshTests.push(function(p){ return !!p.frame; });
 function k(p){ return (p.frameSize==null?50:+p.frameSize)/50; }

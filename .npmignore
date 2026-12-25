@@ -2,5 +2,8 @@ android/
 build/
 .github/
 dist/
+tests/
+scripts/archive/
+docs/screenshots/
 *.log
 

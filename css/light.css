@@ -1,0 +1,109 @@
+/* Amiyo Studio - bright mode.
+   Thousands of colours in the editor are written for a dark screen, so bright mode flips whole areas with a filter (app.css, "light").
+   What comes out was never chosen: cream next to lavender, a black menu bar, brown buttons. Here the areas are given the exact
+   counter-colours of one palette, so the drawn result is:
+     page #eef0f4  panel #ffffff  raised #f6f7fa  pressed #e7eaf0  lines #d3d8e1  text #1a1d24  second text #566072  accent #c84f0b
+   Counter-colour of T = 255 - hue-rotate(180deg)(T). Areas that are not flipped (.app, .center) use the real values. */
+@layer studio {
+  html[data-theme="light"] {
+    --bg: #eef0f4 !important; --panel: #ffffff !important; --panel2: #f6f7fa !important; --panel3: #e7eaf0 !important;
+    --line: #d3d8e1 !important; --line-soft: #e2e5ec !important; --text: #1a1d24 !important; --muted: #566072 !important;
+    --accent: #c84f0b !important; --accent2: #8a5a00 !important; --accent-dim: #fbe6da !important;
+    --ok: #1f7a44 !important; --warn: #8a5a00 !important; --danger: #b3261e !important;
+  }
+  /* the flipped areas */
+  html[data-theme="light"] :is(.topbar, .sidebar, .inspector-col, .preview-toolbar, .timeline, #oneBar, #pp5Menu, #pr2-mtabs, #pr2-tp),
+  html[data-theme="light"] body > *:not(.app, script, style, link, .vs-nofilter) {
+    --bg: #0d0f13 !important; --panel: #000000 !important; --panel2: #07080b !important; --panel3: #12151b !important;
+    --line: #232831 !important; --line-soft: #171a21 !important; --text: #dfe2e9 !important; --muted: #97a1b3 !important;
+    --accent: #ff8642 !important; --accent2: #ce9e44 !important; --accent-dim: #271206 !important;
+    --ok: #59b47e !important; --warn: #ce9e44 !important; --danger: #ff9e96 !important;
+    --ux3-bg0: #0d0f13 !important; --ux3-bg1: #000000 !important; --ux3-bg2: #07080b !important; --ux3-line: #232831 !important;
+    --ux3-text: #dfe2e9 !important; --ux3-dim: #97a1b3 !important; --ux3-shadow: 0 8px 28px rgba(255, 255, 255, .16) !important;
+    --shadow: 0 8px 28px rgba(255, 255, 255, .16) !important;
+  }
+  html[data-theme="light"] :is(#pp5Menu, #pr2-mtabs, #pr2-tp) { filter: invert(1) hue-rotate(180deg) !important; }
+  /* the level meter belongs to the picture, and clips and thumbnails show real media: turned back, or never flipped */
+  html[data-theme="light"] body > :is(#prMeter, #am3Info) { filter: none !important; }
+  html[data-theme="light"] #tracks .clip { filter: hue-rotate(180deg) invert(1) !important; }
+  html[data-theme="light"] #tracks .clip :is(img, canvas, video, [style*="background-image"]) { filter: none !important; }
+
+  /* page and panels */
+  html[data-theme="light"] :is(body, .app, #amiyoMain, .center) { background: #eef0f4 !important; }
+  html[data-theme="light"] .preview-wrap { background: #ffffff !important; border-color: #d3d8e1 !important; }
+  html[data-theme="light"] .preview-wrap #previewStage { background: #15171b !important; }
+  html[data-theme="light"] :is(.topbar, #pp5Menu, .sidebar, #inspectorCol, #oneBar, #am-sb, .preview-toolbar, .timeline-toolbar, #pr2-mtabs, #pr2-tp, #pr2-tools, #ui20PtL, #ppInspTabs, #dvPages, #amiyoProInspector) {
+    background: var(--panel) !important; border-color: var(--line-soft) !important; }
+  html[data-theme="light"] :is(.timeline, #timelineScroll, #timelineInner, #tracks, .track-row, .track-lane) { background: var(--bg) !important; }
+  html[data-theme="light"] .track-row { border-color: var(--line) !important; }
+  html[data-theme="light"] :is(#ruler, #tracks .track-label, #dvOverview) { background: var(--panel2) !important; border-color: var(--line) !important; }
+  html[data-theme="light"] :is(.asset, #proStatus, .am-ipbar, .panel-card, #ddAddTrackBtn) { background: var(--panel2) !important; border-color: var(--line) !important; }
+
+  /* fields and buttons */
+  html[data-theme="light"] :is(.topbar, .sidebar, .inspector-col, .preview-toolbar, .timeline, #oneBar) :is(input:not([type="range"], [type="color"], [type="checkbox"], [type="radio"]), select, textarea),
+  html[data-theme="light"] #projectName { background: var(--panel) !important; border: 1px solid var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] :is(.sidebar, .inspector-col, .preview-toolbar, .timeline-toolbar, #oneBar) :is(.chip, .toolbtn, .mseg, .zoom-box):not(.on, .active, .tool-active, [aria-pressed="true"]) {
+    background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; box-shadow: none !important; }
+  html[data-theme="light"] :is(.sidebar, .inspector-col, .preview-toolbar, .timeline-toolbar, #oneBar) :is(.chip, .toolbtn):not(.on, .active, .tool-active, [aria-pressed="true"], :disabled):hover {
+    background: var(--panel3) !important; }
+  html[data-theme="light"] :is(.ovf-count, .mseg-b > em) { background: var(--accent-dim) !important; color: var(--accent) !important; }
+  html[data-theme="light"] :is(.chip, .toolbtn, .mseg-b, .sk-chip, #expGo, #exportBtn):is(.on, .active, .tool-active, #expGo, #exportBtn) :is(span, small, em):not(.kbd, .mseg-b > em, .ovf-count) { color: inherit !important; }
+  html[data-theme="light"] kbd, html[data-theme="light"] .kbd { background: var(--panel3) !important; border-color: var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] :is(#leftPanel, #inspectorCol, #oneBar, .timeline-toolbar, .preview-toolbar) button:not(.on, .active, .tool-active, .ovf-more, .bg-tile, .sw, .colpreset, [aria-pressed="true"], [style*="background"], #spBg *, #pr2-tools *, #ppInspTabs *, .txt-tile, .au-fav):not(:is(.track-label, #dvPages) *) {
+    background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] :is(#leftPanel, #inspectorCol, #oneBar) button:not(.on, .active, .tool-active, .bg-tile, .sw, [aria-pressed="true"], [style*="background"], :disabled, #spBg *, #ppInspTabs *):hover { background: var(--panel3) !important; }
+  html[data-theme="light"] :is(#t3Bar, #sortFilterBar, .txt-tile, .mchip:not(.on), .mseg-b:not(.on), #ui20Tr, #ui20Au, #ui20Fx, #ui20Lv, #pSel, .pp-tg:not(.on), #amFlDock, #stockSearchBtn) {
+    background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] #t3Bar small, html[data-theme="light"] :is(#proKeyHint, #pp5MenuSt, .ch-sub),
+  html[data-theme="light"] :is(#leftPanel, #inspectorCol, #modalBody, .akSheet, #prFadeSheet) :is(label.field, label.field > span, label > span, .note, h5, [id^="rs"][id$="V"], #anDv, #anDov, #trDurOut, #flAmtOut, #bgAngV),
+  html[data-theme="light"] #prFadeInfo { color: var(--muted) !important; }
+  html[data-theme="light"] #modalBody > p, html[data-theme="light"] #modalBody > p b { color: var(--text) !important; }
+
+  /* windows, sheets, menus, messages */
+  html[data-theme="light"] :is(.akSheet .box, #prFadeSheet, #akQueue .box) { background: var(--panel) !important; border-color: var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] .akSheet { background: rgba(200, 204, 214, .45) !important; } /* drawn: a soft dark veil */
+  html[data-theme="light"] :is(.akSheet, #prFadeSheet) button:not(.on, #pr2sOk) { background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] :is(.akSheet, #prFadeSheet) h4 { color: var(--text) !important; }
+  html[data-theme="light"] body > *:not(.app) :is(.fr, .g) > button:not(.on) { background: var(--panel2) !important; color: var(--text) !important; }
+  html[data-theme="light"] :is(#toast, .am-tip) { background: var(--panel) !important; border: 1px solid var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] #pp5Menu .m.open, html[data-theme="light"] #pp5Menu .m:hover { background: var(--panel3) !important; }
+  html[data-theme="light"] #pp5Pop { background: var(--panel) !important; border-color: var(--line) !important; }
+  html[data-theme="light"] #pp5Pop .it:is(.foc, :hover):not(.dis) { background: var(--accent-dim) !important; color: var(--text) !important; }
+  html[data-theme="light"] #pp5Pop .it .k { color: var(--muted) !important; }
+
+  html[data-theme="light"] :is(#pSel, #pr2-tp select) { background: var(--panel2) !important; border: 1px solid var(--line) !important; color: var(--text) !important; }
+  html[data-theme="light"] body > *:not(.app, #prMeter, #am3Info) button.chip:not(.on) { background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+
+  /* timeline: rows you can tell apart, a clear outline on the selected clip */
+  html[data-theme="light"] .track-lane { box-shadow: inset 0 -1px 0 var(--line) !important; }
+  html[data-theme="light"] #tracks .clip.selected { outline: 2px solid #ff8a4c !important; outline-offset: 0 !important; border-color: #ff8a4c !important; }
+  html[data-theme="light"] #pr2-tools { border-right: 1px solid var(--line) !important; }
+
+  /* switched on, and the one main button: white on orange */
+  html[data-theme="light"] :is(#exportBtn, #pngAddBtn, #pngAddBtn#pngAddBtn#pngAddBtn, #pp4ViewTg > .on, #pr2-tools > button.on, #snapToggle:is(.on, .active, .tool-active, [aria-pressed="true"]), #t4Map:is(.on, [aria-pressed="true"]), .play, .pp-tg.on, #t2Rows > button:is(.on, [aria-pressed="true"]), #pr2sOk, .sk-chip.on, .pp6-btns > .on, #playhead > .v12f, button.primary, .chip.on, .chip.active, .chip.tool-active, .toolbtn.on, .toolbtn.active, .mseg-b.on, .mchip.on, .ss-main, #expGo, .thtn[aria-pressed="true"]) {
+    background: var(--accent) !important; border-color: var(--accent) !important; color: #000 !important; box-shadow: none !important; }
+
+  /* the clip's own settings */
+  html[data-theme="light"] #inspector { background: var(--panel) !important; }
+  html[data-theme="light"] #inspector .group { border-color: var(--line) !important; }
+  html[data-theme="light"] #inspector :is(.group h3, h3.ins-h) { color: var(--text) !important; }
+  html[data-theme="light"] #inspector :is(input:not([type="range"], [type="checkbox"], [type="color"]), select, textarea) { background: var(--panel2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+
+  html[data-theme="light"] #inspector :is(.group > h3, h3.ins-h) { background: transparent !important; }
+  html[data-theme="light"] #inspector .ins-cat { background: var(--panel3) !important; color: var(--muted) !important; }
+  html[data-theme="light"] #inspector h3 small { color: var(--muted) !important; }
+  html[data-theme="light"] #leftPanel :is(.mini-row, .bg-cats) > button.chip:is(.on, .active, [aria-pressed="true"]) { color: #000 !important; }
+  html[data-theme="light"] #leftPanel .panel-card div[style*="color"]:not(.el-tile):not([style*="danger"], [style*="warn"], [style*="#"]) { color: var(--muted) !important; }
+  html[data-theme="light"] .ovf-more > .ovf-count.ovf-count { color: var(--text) !important; }
+
+  html[data-theme="light"] span.n > b { color: #ff9f68 !important; }
+
+  /* universal search */
+  html[data-theme="light"] .us-row .us-v { color: #ff9f68 !important; }   /* drawn a shade darker, to read on the grey row */
+  html[data-theme="light"] #usRoot { background: rgba(200, 204, 214, .45) !important; }
+  html[data-theme="light"] .us-chips button.on { color: #000 !important; }
+
+  /* leftover hard lines */
+  html[data-theme="light"] :is(#t3Bar, .ux10-tg, #amiyoProInspector, summary, #ui20Dock, #oneBarX, #ui20Status, .tl-split, .timeline) { border-color: var(--line) !important; }
+  html[data-theme="light"] :is(.sidebar, .preview-wrap, .timeline, #ruler, #dvPages, #proSearch) { box-shadow: none !important; }
+}

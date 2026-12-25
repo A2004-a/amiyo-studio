@@ -1,5 +1,9 @@
 # Amiyo Studio Version Check
-$appVersion = "1.0.0"
+$appVersion = "?"
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $appVersion = (Invoke-RestMethod "https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/package.json" -TimeoutSec 15).version
+} catch {}
 
 Write-Host "       /\                                           " -ForegroundColor Yellow
 Write-Host "      /#\                                          " -ForegroundColor Yellow
@@ -20,7 +24,6 @@ $searchLocations = @(
     "C:\Program Files\Amiyo Studio",
     "C:\Program Files (x86)\Amiyo Studio",
     (Join-Path $env:LOCALAPPDATA "AmiyoStudio"),
-    (Join-Path $env:USERPROFILE "Desktop\amiyo studio 2"),
     (Join-Path $env:USERPROFILE "amiyo-studio")
 )
 
@@ -47,6 +50,6 @@ if ($foundPath) {
     Write-Host "Installed: NO (Not downloaded yet)" -ForegroundColor Yellow
     Write-Host ""
     Write-Host "To download and open immediately, run:" -ForegroundColor White
-    Write-Host "  irm https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/install.ps1?v=1.0.0 | iex" -ForegroundColor Cyan
+    Write-Host "  irm https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/install.ps1 | iex" -ForegroundColor Cyan
 }
 

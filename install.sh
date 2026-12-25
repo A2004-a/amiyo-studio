@@ -1,146 +1,71 @@
 #!/usr/bin/env bash
-# Amiyo Studio - Universal Terminal Installer & Launcher
-# Supported: Windows (Git Bash/WSL), Linux, macOS, Android (Termux)
-# Usage: curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/install.sh | bash
+# Amiyo Studio: install (or open) it with one command, on macOS, Linux, WSL and Android (Termux)
+#   curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/install.sh | bash
+# AMIYO_NO_LAUNCH=1 installs without opening it.
+set -eu
 
-set -e
+REPO="${AMIYO_REPO_URL:-https://github.com/A2004-a/amiyo-studio.git}"
+ZIP="${AMIYO_UPDATE_ZIP:-https://github.com/A2004-a/amiyo-studio/archive/refs/heads/main.zip}"
+HOME_DIR="$HOME/.amiyo-studio"
 
-APP_VERSION="1.0.0"
-GITHUB_REPO="A2004-a/amiyo-studio"
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; B=$'\033[36m'; N=$'\033[0m'; else G=; Y=; R=; B=; N=; fi
+ok()   { printf '%s✓%s %s\n' "$G" "$N" "$1"; }
+info() { printf '%s›%s %s\n' "$B" "$N" "$1"; }
+warn() { printf '%s!%s %s\n' "$Y" "$N" "$1"; }
+die()  { printf '%s✗%s %s\n' "$R" "$N" "$1" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+is_studio() { [ -f "$1/index.html" ] && [ -f "$1/bin/cli.js" ]; }
+version_of() { sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$1/package.json" 2>/dev/null | head -n 1; }
 
-echo -e "\033[33m       ▲\033[0m"
-echo -e "\033[33m      /█\\\033[0m"
-echo -e "\033[33m     /███\\        \033[31m▶  AMIYO STUDIO\033[0m"
-echo -e "\033[33m    /██ █ \\          \033[36mProfessional Video Editor v${APP_VERSION}\033[0m"
-echo -e "\033[33m   /███████\\\033[0m"
-echo -e "\033[33m  /███   ███\\\033[0m"
-echo -e "\033[33m ═════════════\033[0m"
-echo -e "\033[36m==========================================\033[0m"
-echo -e "\033[33m          Amiyo Studio v${APP_VERSION}    \033[0m"
-echo -e "\033[36m==========================================\033[0m"
+# inside a downloaded or cloned copy: use that one, and never change its files
+if is_studio "$PWD"; then DIR="$PWD"; MINE=1; else DIR="$HOME_DIR"; MINE=0; fi
 
-# Detect OS environment
-IS_ANDROID=0
-if [ "$(uname -o 2>/dev/null)" = "Android" ] || [ -n "$TERMUX_VERSION" ] || [ -d "/data/data/com.termux" ]; then
-    IS_ANDROID=1
-    echo -e "\033[35m[INFO] Detected Android (Termux) environment\033[0m"
-fi
+case "${1:-}" in
+  -v|--version|version)
+    if is_studio "$DIR"; then echo "Amiyo Studio v$(version_of "$DIR")"; else echo "Amiyo Studio is not installed."; fi
+    exit 0 ;;
+esac
 
-# 1. Version Check Request
-if [ "$1" = "--version" ] || [ "$1" = "-v" ] || [ "$1" = "version" ] || [ "$AMIYO_VERSION_ONLY" = "1" ]; then
-    echo -e "\033[32mInstalled Version: v${APP_VERSION}\033[0m"
-    exit 0
-fi
-
-# 2. Check if already installed or in active repository
-TARGET_DIR=""
-STANDARD_DIR="$HOME/.amiyo-studio"
-
-if [ -f "index.html" ] && [ -f "bin/cli.js" ]; then
-    TARGET_DIR="$(pwd)"
-    echo -e "\033[32m[OK] Detected active workspace: ${TARGET_DIR}\033[0m"
-    if [ -d ".git" ]; then
-        echo -e "\033[36m[INFO] Syncing latest updates via git...\033[0m"
-        git pull --rebase origin main 2>/dev/null || true
-    fi
-elif [ -f "${STANDARD_DIR}/index.html" ]; then
-    TARGET_DIR="${STANDARD_DIR}"
-    echo -e "\033[32m[OK] Detected existing installation at: ${TARGET_DIR}\033[0m"
-    if [ -d "${STANDARD_DIR}/.git" ]; then
-        echo -e "\033[36m[INFO] Pulling latest v${APP_VERSION} updates...\033[0m"
-        cd "${STANDARD_DIR}"
-        git pull --rebase origin main 2>/dev/null || true
-        cd - >/dev/null
-    fi
+if [ "$MINE" = 1 ]; then
+  ok "Using this folder: $DIR"
+elif is_studio "$DIR"; then
+  ok "Already installed: v$(version_of "$DIR")"
+  if [ -d "$DIR/.git" ] && have git; then
+    if [ -n "$(git -C "$DIR" status --porcelain 2>/dev/null)" ]; then warn "You changed files in $DIR, so it was not updated."
+    elif git -C "$DIR" fetch --quiet origin main 2>/dev/null && git -C "$DIR" merge --ff-only --quiet FETCH_HEAD 2>/dev/null; then ok "Up to date: v$(version_of "$DIR")"
+    else warn "It could not be updated now. The installed version still works."; fi
+  fi
 else
-    echo -e "\033[33m[INFO] Installing Amiyo Studio v${APP_VERSION} to ${STANDARD_DIR}...\033[0m"
-    mkdir -p "${STANDARD_DIR}"
-    if command -v git &> /dev/null; then
-        git clone --depth 1 "https://github.com/${GITHUB_REPO}.git" "${STANDARD_DIR}"
-    else
-        ZIP_URL="https://github.com/${GITHUB_REPO}/archive/refs/heads/main.zip"
-        TEMP_ZIP="/tmp/amiyo-studio-main.zip"
-        curl -fsSL "${ZIP_URL}" -o "${TEMP_ZIP}"
-        unzip -q "${TEMP_ZIP}" -d /tmp/amiyo_extract
-        cp -rf /tmp/amiyo_extract/amiyo-studio-main/* "${STANDARD_DIR}/"
-        rm -rf "${TEMP_ZIP}" /tmp/amiyo_extract
-    fi
-    TARGET_DIR="${STANDARD_DIR}"
-    echo -e "\033[32m[OK] Installation completed successfully!\033[0m"
+  [ ! -e "$DIR" ] || [ -z "$(ls -A "$DIR" 2>/dev/null)" ] || die "$DIR already exists and holds something else. Move it away, then run this again."
+  info "Downloading Amiyo Studio…"
+  TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+  if ! { have git && git clone --quiet --depth 1 --branch main "$REPO" "$TMP/new" 2>/dev/null; }; then
+    have curl && have unzip || die "This needs git, or curl and unzip."
+    rm -rf "$TMP/new"; mkdir "$TMP/x"
+    curl -fsSL "$ZIP" -o "$TMP/new.zip" || die "The download failed. Check your internet connection and run this again."
+    unzip -q "$TMP/new.zip" -d "$TMP/x" || die "The download is damaged. Run this again."
+    mv "$TMP/x"/* "$TMP/new"
+  fi
+  is_studio "$TMP/new" || die "The download is not complete. Run this again in a few minutes."
+  [ ! -d "$DIR" ] || rmdir "$DIR"
+  mv "$TMP/new" "$DIR"
+  ok "Installed v$(version_of "$DIR") in $DIR"
 fi
 
-# 3. Register global CLI command across platforms
-chmod +x "${TARGET_DIR}/bin/cli.js"
-
-if [ "$IS_ANDROID" = "1" ] && [ -n "$PREFIX" ] && [ -d "$PREFIX/bin" ]; then
-    # Termux Android global bin
-    ln -sf "${TARGET_DIR}/bin/cli.js" "$PREFIX/bin/amiyo" 2>/dev/null || cp -f "${TARGET_DIR}/bin/cli.js" "$PREFIX/bin/amiyo"
-    chmod +x "$PREFIX/bin/amiyo" 2>/dev/null || true
-    echo -e "\033[32m[OK] Registered 'amiyo' command in Termux ($PREFIX/bin/amiyo)\033[0m"
-else
-    # Linux & macOS & WSL
-    mkdir -p "$HOME/.local/bin"
-    ln -sf "${TARGET_DIR}/bin/cli.js" "$HOME/.local/bin/amiyo" 2>/dev/null || true
-    ln -sf "${TARGET_DIR}/bin/cli.js" "/usr/local/bin/amiyo" 2>/dev/null || true
-    
-    # Ensure ~/.local/bin is in PATH
-    for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
-        if [ -f "$rc" ] && ! grep -q '\.local/bin' "$rc"; then
-            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$rc"
-        fi
-    done
-    export PATH="$HOME/.local/bin:$PATH"
+if ! have node; then
+  if have pkg && [ -n "${TERMUX_VERSION:-}" ]; then info "Installing Node.js…"; pkg install -y nodejs; fi
+fi
+if ! have node; then
+  warn "Node.js is not installed, so the \"amiyo\" command cannot work yet. Get it from https://nodejs.org and run this again."
+  [ "${AMIYO_NO_LAUNCH:-}" = 1 ] && exit 0
+  info "Opening the editor in your browser."
+  if have open; then open "$DIR/index.html"; elif have xdg-open; then xdg-open "$DIR/index.html"; else echo "Open this file in your browser: $DIR/index.html"; fi
+  exit 0
 fi
 
-# 4. Directly open Amiyo Studio
-echo -e "\033[36m[->] Directly opening Amiyo Studio v${APP_VERSION}...\033[0m"
+if [ -f "$DIR/terminal/cli.js" ]; then node "$DIR/bin/cli.js" setup || true
+else mkdir -p "$HOME/.local/bin"; chmod +x "$DIR/bin/cli.js"; ln -sf "$DIR/bin/cli.js" "$HOME/.local/bin/amiyo"; fi
 
-if ! command -v node &> /dev/null; then
-    if [ "$IS_ANDROID" = "1" ] && command -v pkg &> /dev/null; then
-        echo -e "\033[33m[INFO] Installing Node.js for Android...\033[0m"
-        pkg install -y nodejs
-    fi
-fi
-
-if command -v node &> /dev/null && [ -f "${TARGET_DIR}/bin/cli.js" ]; then
-    echo -e "\033[32m[OK] Starting local engine at http://localhost:3000 ...\033[0m"
-    cd "${TARGET_DIR}"
-    
-    if [ "$IS_ANDROID" = "1" ]; then
-        node bin/cli.js --no-open &
-        CLI_PID=$!
-        sleep 1
-        if command -v termux-open-url &> /dev/null; then
-            termux-open-url "http://localhost:3000"
-        elif command -v termux-open &> /dev/null; then
-            termux-open "http://localhost:3000"
-        elif command -v am &> /dev/null; then
-            am start -a android.intent.action.VIEW -d "http://localhost:3000" >/dev/null 2>&1 || true
-        fi
-        wait $CLI_PID
-    else
-        node bin/cli.js "$@"
-    fi
-else
-    echo -e "\033[32m[OK] Opening in default browser...\033[0m"
-    if [ "$IS_ANDROID" = "1" ]; then
-        if command -v termux-open &> /dev/null; then
-            termux-open "${TARGET_DIR}/index.html"
-        elif command -v am &> /dev/null; then
-            am start -a android.intent.action.VIEW -d "file://${TARGET_DIR}/index.html" >/dev/null 2>&1 || true
-        fi
-    elif command -v xdg-open &> /dev/null; then
-        xdg-open "${TARGET_DIR}/index.html"
-    elif command -v open &> /dev/null; then
-        open "${TARGET_DIR}/index.html"
-    fi
-fi
-
-echo ""
-echo -e "\033[32m==========================================\033[0m"
-echo -e "\033[33m   Amiyo Studio is now ACTIVE and READY!  \033[0m"
-echo -e "\033[32m==========================================\033[0m"
-echo -e "Terminal commands are now working! Try typing:"
-echo -e "  \033[36mamiyo --version\033[0m   (Check installed version: v${APP_VERSION})"
-echo -e "  \033[36mamiyo\033[0m             (Open Amiyo Studio)"
-echo -e "\033[32m==========================================\033[0m"
+[ "${AMIYO_NO_LAUNCH:-}" = 1 ] && exit 0
+info "Opening Amiyo Studio…"
+exec node "$DIR/bin/cli.js" "$@"

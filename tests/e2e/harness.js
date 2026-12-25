@@ -14,6 +14,7 @@ async function launch({ name, out, width = 1440, height = 900, url = 'index.html
   app.on('window-all-closed', () => {});
   await app.whenReady();
   require(path.join(ROOT, 'desktop', 'media.js')).register();
+  require(path.join(ROOT, 'desktop', 'ask.js')).register();
   const preload = path.join(ROOT, 'preload.js');
   const win = new BrowserWindow({
     width, height, useContentSize: true, show: true,

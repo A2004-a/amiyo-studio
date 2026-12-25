@@ -134,4 +134,51 @@
   #stockCard div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   #stockCard button { height: 28px !important; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 7px !important; background: var(--panel3) !important; color: var(--text) !important; font: 500 12px var(--font-body) !important; }
   @media (max-width: 700px) { .ss-card { width: 100vw; height: 100dvh; border: 0; border-radius: 0; } .ss-head { flex-wrap: wrap; } #stockSheet .ss-head > input { flex: 1 0 100%; } }
+
+  /* ---- universal search (js/15-universal-search.js) ---- */
+  #stockSearchBtn.us-old { display: none !important; }
+  #findAllBtn { display: inline-flex !important; align-items: center; gap: 7px; height: 32px !important; padding: 0 8px 0 11px !important; margin-right: 6px !important; border: 1px solid var(--line) !important; border-radius: 8px !important; background: var(--panel2) !important; color: var(--muted) !important; font: 500 12.5px var(--font-body) !important; white-space: nowrap; }
+  #findAllBtn:hover { border-color: var(--accent) !important; color: var(--text) !important; }
+  #findAllBtn kbd, .us-row kbd { padding: 1px 6px !important; border: 1px solid var(--line) !important; border-radius: 5px !important; background: var(--panel3) !important; color: var(--muted) !important; font: 500 11px/16px var(--font-body) !important; white-space: nowrap; }
+  @media (max-width: 1240px) { #findAllBtn .us-lb { display: none; } }
+  @media (max-width: 899px) { #findAllBtn kbd { display: none; } }
+  #usRoot { position: fixed !important; inset: 0 !important; z-index: 2147483000 !important; display: flex !important; justify-content: center !important; align-items: flex-start !important; padding: 9vh 16px 16px !important; background: rgba(0, 0, 0, .5) !important; }
+  #usRoot[hidden] { display: none !important; }
+  .us-box { width: 680px !important; max-width: 100% !important; max-height: 76vh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; border: 1px solid var(--line) !important; border-radius: 14px !important; background: var(--panel) !important; color: var(--text) !important; box-shadow: 0 24px 70px rgba(0, 0, 0, .5) !important; font: 13px var(--font-body) !important; }
+  .us-top { display: flex !important; align-items: center !important; gap: 10px !important; padding: 0 14px !important; border-bottom: 1px solid var(--line-soft) !important; }
+  .us-lens { font-size: 22px !important; color: var(--muted) !important; }
+  #usInput { flex: 1 !important; min-width: 0 !important; height: 54px !important; padding: 0 !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; color: var(--text) !important; font: 400 18px var(--font-body) !important; }
+  .us-x { width: 28px !important; height: 28px !important; border: 0 !important; border-radius: 7px !important; background: transparent !important; color: var(--muted) !important; cursor: pointer !important; }
+  .us-x:hover { background: var(--panel3) !important; color: var(--text) !important; }
+  .us-chips { display: flex !important; gap: 6px !important; flex-wrap: wrap !important; padding: 10px 14px !important; border-bottom: 1px solid var(--line-soft) !important; }
+  .us-chips button { height: 26px !important; padding: 0 11px !important; border: 1px solid var(--line) !important; border-radius: 13px !important; background: var(--panel2) !important; color: var(--text) !important; font: 500 12px var(--font-body) !important; cursor: pointer !important; }
+  .us-chips button.on { background: var(--accent) !important; border-color: var(--accent) !important; color: #180a02 !important; }
+  #usList { flex: 1 !important; min-height: 120px !important; overflow-y: auto !important; padding: 4px 8px 10px !important; overscroll-behavior: contain !important; }
+  .us-h { display: flex !important; justify-content: space-between !important; align-items: center !important; padding: 10px 8px 4px !important; color: var(--muted) !important; font-size: 11.5px !important; font-weight: 600 !important; }
+  .us-h button { border: 0 !important; background: none !important; color: var(--accent) !important; font: 500 11.5px var(--font-body) !important; cursor: pointer !important; }
+  .us-row { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 42px !important; padding: 4px 8px !important; border-radius: 8px !important; cursor: pointer !important; content-visibility: auto !important; contain-intrinsic-height: 42px !important; }
+  .us-row[aria-selected="true"] { background: var(--panel3) !important; }
+  .us-i { flex: none !important; width: 32px !important; height: 32px !important; display: grid !important; place-items: center !important; overflow: hidden !important; border-radius: 7px !important; background: var(--panel2) !important; color: var(--text) !important; font-size: 15px !important; }
+  .us-i img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+  .us-n { flex: 1 !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; }
+  .us-n b, .us-n small { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  .us-n b { font-weight: 500 !important; font-size: 13.5px !important; }
+  .us-n small { color: var(--muted) !important; font-size: 11.5px !important; }
+  .us-play { flex: none !important; width: 28px !important; height: 28px !important; border: 1px solid var(--line) !important; border-radius: 50% !important; background: var(--panel2) !important; color: var(--text) !important; font-size: 10px !important; cursor: pointer !important; }
+  .us-v { width: 48px !important; text-align: right !important; color: var(--accent) !important; font-size: 12px !important; visibility: hidden !important; }
+  .us-row[aria-selected="true"] .us-v { visibility: visible !important; }
+  .us-none { padding: 18px 8px 6px !important; color: var(--muted) !important; }
+  .us-foot { display: flex !important; gap: 16px !important; padding: 8px 14px !important; border-top: 1px solid var(--line-soft) !important; color: var(--muted) !important; font-size: 11.5px !important; }
+  .us-live { margin-left: auto !important; }
+  .us-flash { outline: 2px solid var(--accent) !important; outline-offset: 4px !important; border-radius: 4px !important; }
 }
+
+/* Panel splitters: one working set (js/12-studio.js). The older ones saved a size but could not move anything. */
+@media (min-width: 1025px) {
+  html.st-layout body .workspace > :is(.amiyo-split-v, .am-rs, .pr2-gut, .pp-gutter, .am-grip), html.st-layout body .workspace > .center > :is(.am-rs, .pr2-gut, #pp4Split), html.st-layout body :is(.am-grip, #pp4Split) { display: none !important; }
+}
+.st-split { position: absolute; z-index: 60; background: transparent; touch-action: none; outline: none; transition: background .12s; }
+.st-split.v { top: 0; bottom: 0; width: 7px; cursor: col-resize; }
+.st-split.h { height: 7px; cursor: row-resize; }
+.st-split:is(:hover, .on, :focus-visible) { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+.st-split[hidden] { display: none; }

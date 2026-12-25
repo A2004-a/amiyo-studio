@@ -107,6 +107,7 @@ function applyZones(zones,scope){
 }
 
 /* ---------- freeze hold + reverse part ---------- */
+function media(c){ var a=project.assets&&project.assets[c.assetId]; return !!a&&a.type!=="image"; }
 function srcAtEnd(c){ try{ return window.__amiyoComputeSeek(c,c.duration); }catch(e){ return c.outPoint; } }
 function freezeAt(t,D){
   var cut=window.amiyoCut; t=+t; D=+D;
@@ -744,7 +745,7 @@ function build(){
 var ut=window.updateTimeUI; function tick(){ var e=$("pr2Tc"); if(e) try{ var _t=tc(currentTime); if(e.textContent!==_t) e.textContent=_t }catch(x){} }
 if(typeof ut==="function"&&!ut.__pr2s07){ window.updateTimeUI=function(){ var r=ut.apply(this,arguments); tick(); return r; }; window.updateTimeUI.__pr2s07=true; }
 build(); document.addEventListener("DOMContentLoaded",build); setTimeout(function(){build();tick()},800); setInterval(tick,400);
-window.AMIYO_PR2_S07={tc:tc,cutRange:cutRange,go:go,setRange:function(i,o){ ioIn=i; ioOut=o }};
+window.AMIYO_PR2_S07={tc:tc,cutRange:cutRange,go:go,setRange:function(i,o){ window.amiyoSetIO(i,o) }};
 try{window.AMIYO_EDITOR_BUILD="pr2-step07-program-monitor"}catch(e){}
 })();
 
@@ -1238,7 +1239,7 @@ var tries=0; (function wait(){ if(window.AMIYO_DV_S10) return; if(window.AMIYO_D
 function init(){
 var G=window.AMIYO_DV_GRADE;
 function clamp(v,a,b){ return v<a?a:v>b?b:v; }
-var CH=[{k:"m",name:"Master",col:"#e8e2d6"},{k:"r",name:"Red",col:"#ff5a4d"},{k:"g",name:"Green",col:"#5fd35f"},{k:"b",name:"Blue",col:"#ff915a"}];
+var CH=[{k:"m",name:"Master",col:"#e8e2d6"},{k:"r",name:"Red",col:"#ff5a4d"},{k:"g",name:"Green",col:"#5fd35f"},{k:"b",name:"Blue",col:"#5a97ff"}];
 function defPts(){ return [[0,0],[1,1]]; }
 function isId(pts){ if(!pts) return true; return pts.every(function(q){ return Math.abs(q[0]-q[1])<.0005; }); }
 function neutral(p){ var c=p.cv; return !c||CH.every(function(h){ return isId(c[h.k]); }); }
@@ -2907,6 +2908,9 @@ setTimeout(all,2500);
   function install(){
     var orig=window.exportProject; if(typeof orig!=="function"||orig.__x7s2) return;
     var g=function(){
+      if(busy&&!window.__amiyoExporting){ var mb=document.getElementById("modalBackdrop");
+        if(!mb||getComputedStyle(mb).display==="none"){ var me=this, a2=arguments, n=0;   /* it was just closed and is still tidying up: open it again as soon as it is done */
+          return new Promise(function(ok){ (function again(){ if(busy&&n++<40){ setTimeout(again,50); return; } if(busy) busy=false; ok(g.apply(me,a2)); })(); }); } }
       if(busy||window.__amiyoExporting){ say(window.__amiyoExporting?"An export is already running. Cancel it first, or wait until it finishes.":"The export window is already open."); return Promise.resolve(); }
       busy=true; var self=this, args=arguments, r;
       try{ r=orig.apply(self,args); }catch(e){ busy=false; clean(); throw e; }
@@ -4626,7 +4630,7 @@ try{window.AMIYO_W=window.AMIYO_W||{};window.AMIYO_W.step=20;}catch(e){}
       for(var i=0;i<lines.length;i++){
         out.textContent="Making voice "+(i+1)+" of "+lines.length+"…";
         var blob=await tts(String(lines[i].text).trim(),c,ac.signal), name="narr_"+tag+"_"+(i+1)+"."+ext(blob);
-        await window.importFiles([new File([blob],name,{type:blob.type||"audio/mpeg"})]);
+        await window.amiyoImportQuiet([new File([blob],name,{type:blob.type||"audio/mpeg"})]);
         var a=null; Object.keys(project.assets).forEach(function(k){ if(project.assets[k].name===name) a=project.assets[k]; });
         if(!a) throw new Error("a voice file could not be added to the media library");
         a.tags=(a.tags||[]).concat(["voice-over","narration"]); made.push(a);
@@ -6408,10 +6412,7 @@ XT.predict=function(){
     (t.clips||[]).forEach(function(c){
       if(c.off||!(c.duration>0)) return; var a=(P.assets||{})[c.assetId]; if(!a) return;
       if(t.kind==="video"&&(a.type!=="video"||c.volume===0)) return;
-      var r="";
-      if(Math.abs((c.speed||1)-1)>.001) r="a clip with sound has its speed changed"; else if(c.reverse) r="a clip with sound plays backwards";
-      else if(c.eqFx||c.roomFx||c.deessFx||c.cleanFx||c.voiceFx) r="a clip uses an audio effect"; else if(t.kind==="audio"&&t.duck) r="a sound track uses ducking";
-      if(r){ n++; why=why||r; }
+      /* speed, reverse, audio effects and ducking are mixed by the fast export now */
     });
   });
   return why?{fast:false,why:why+(n>1?" (and "+(n-1)+" more)":"")}:{fast:true,why:""};
@@ -7199,7 +7200,7 @@ function find(q){ if(q==null){ q=prompt("Find in timeline (name, file, text, eff
  var m=matches(q); if(!m.length){P.say("No clip matches \""+q+"\"");last={q:q,i:-1};return 0}
  if(q===last.q&&last.i>=0){ last.i=(last.i+1)%m.length; pick([m[last.i]],false); P.say("Match "+(last.i+1)+" of "+m.length); return m.length }
  last={q:q,i:-1}; pick(m,true); P.say(m.length+" clip"+(m.length>1?"s":"")+" found and selected"); last.i=0; return m.length }
-P.find=find; P.reg("Find in timeline","Ctrl+F",function(){find()},function(e){return (e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.code==="KeyF"});
+P.find=find; P.reg("Find in timeline","",function(){find()},function(){return false});   /* Ctrl+F is the universal search, which finds clips too */
 window.AMIYO_PE_S02={find:find,matches:matches};
 try{window.AMIYO_EDITOR_BUILD="pe-step02-find"}catch(e){}
 })();
@@ -7442,8 +7443,8 @@ function go(dir){ var g=gaps(); if(!g.length){P.say("No gaps in the sequence");r
  if(dir>0){ pick=g.find(function(x){return x[0]>t+.03}) } else { for(var i=g.length-1;i>=0;i--) if(g[i][0]<t-.03){pick=g[i];break} }
  if(!pick){P.say(dir>0?"No more gaps ahead":"No gaps behind");return 0} try{setCurrentTime(pick[0])}catch(e){} P.say("Gap of "+(pick[1]-pick[0]).toFixed(2)+" s at "+pick[0].toFixed(2)+" s"); return pick[1]-pick[0] }
 P.gaps=gaps; P.nextGap=function(){return go(1)}; P.prevGap=function(){return go(-1)};
-P.reg("Next gap","Alt+Shift+Right",P.nextGap,function(e){return e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==="ArrowRight"});
-P.reg("Previous gap","Alt+Shift+Left",P.prevGap,function(e){return e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&e.code==="ArrowLeft"});
+P.reg("Next gap","",P.nextGap,function(){return false});   /* Alt+Shift+arrows nudge the clip, as the nudge buttons say */
+P.reg("Previous gap","",P.prevGap,function(){return false});
 window.AMIYO_PE_S14={gaps:gaps,next:P.nextGap,prev:P.prevGap};
 try{window.AMIYO_EDITOR_BUILD="pe-step14-jump-gaps"}catch(e){}
 })();
@@ -7541,7 +7542,7 @@ try{window.AMIYO_EDITOR_BUILD="pe-step19-snap-marker"}catch(e){}
 /* Pro Editing step 20: HELP GUIDE + SELF-TEST. Pr Tools > Pro editing guide (Alt+Shift+H) lists all 19 new tools with their shortcuts and runs a safe self-test (it only checks that every tool loaded; it never changes your project). */
 (function(){"use strict";
 if(window.AMIYO_PE_S20) return; var P=window.AMIYO_PE;
-var L=[["Extend edit to playhead","E","S01"],["Find in timeline","Ctrl+F","S02"],["Space clips evenly","Alt+Shift+E","S03"],["Project report","Alt+Shift+I","S04"],["Align starts / ends to playhead","Alt+Shift+[ and ]","S05"],["Auto-duck music","Alt+Shift+D","S06"],["Speed ramp presets","Alt+Shift+R","S07"],["Markers every N seconds","Alt+Shift+M","S08"],["Markers at every cut","Alt+Shift+C","S09"],["Rename clips","F2","S10"],["Trim sequence at playhead","Alt+Shift+X","S11"],["Swap two clips","Alt+Shift+S","S12"],["Select every Nth clip","Alt+Shift+N","S13"],["Next / previous gap","Alt+Shift+Right / Left","S14"],["Close all gaps on track","Alt+Shift+G","S15"],["Fit to fill","Alt+Shift+F","S16"],["Repeat selection","Alt+Shift+Y","S17"],["Reverse order","Alt+Shift+V","S18"],["Snap to marker","Alt+Shift+B","S19"]];
+var L=[["Extend edit to playhead","E","S01"],["Find in timeline","","S02"],["Space clips evenly","Alt+Shift+E","S03"],["Project report","Alt+Shift+I","S04"],["Align starts / ends to playhead","Alt+Shift+[ and ]","S05"],["Auto-duck music","Alt+Shift+D","S06"],["Speed ramp presets","Alt+Shift+R","S07"],["Markers every N seconds","Alt+Shift+M","S08"],["Markers at every cut","Alt+Shift+C","S09"],["Rename clips","F2","S10"],["Trim sequence at playhead","Alt+Shift+X","S11"],["Swap two clips","Alt+Shift+S","S12"],["Select every Nth clip","Alt+Shift+N","S13"],["Next / previous gap","Alt+Shift+Right / Left","S14"],["Close all gaps on track","Alt+Shift+G","S15"],["Fit to fill","Alt+Shift+F","S16"],["Repeat selection","Alt+Shift+Y","S17"],["Reverse order","Alt+Shift+V","S18"],["Snap to marker","Alt+Shift+B","S19"]];
 function test(){ var bad=[]; L.forEach(function(x){ var o=window["AMIYO_PE_"+x[2]]; if(!o||!Object.keys(o).length||!Object.keys(o).every(function(k){return typeof o[k]==="function"})) bad.push(x[0]) });
  ["selectedClips","renderAll","pushHistory","serializableProject","setCurrentTime"].forEach(function(f){ if(typeof window[f]!=="function") bad.push("editor function "+f) });
  return {ok:L.length-bad.filter(function(b){return b.indexOf("editor")<0}).length,total:L.length,bad:bad} }
@@ -7835,7 +7836,7 @@ setTimeout(place,800);
 var bar=document.getElementById('pr2Prog'),rd=document.getElementById('timeReadout');if(!bar||!rd)return;
 var d=document.createElement('span');d.id='ppDur';d.title='Sequence duration';d.setAttribute('aria-label','Sequence duration');
 var z=document.getElementById('pr2Zoom');bar.insertBefore(d,z?z:bar.children[2]);
-function fps(){var m=(document.body.innerText.match(/(\d+(?:\.\d+)?)\s*fps/i)||[])[1];return Math.round(parseFloat(m))||30}
+function fps(){try{return Math.round(project.settings.fps)||30}catch(e){return 30}}   /* used to read the text of the whole page on every timecode change */
 function tc(sec){var f=fps(),t=Math.round(sec*f),ff=t%f,s=Math.floor(t/f),h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;
  var p=function(n){return(n<10?'0':'')+n};return p(h)+':'+p(m)+':'+p(s)+':'+p(ff)}
 function up(){var m=(rd.textContent||'').split('/')[1];if(!m)return;var q=m.trim().match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/);if(!q)return;
@@ -7881,11 +7882,12 @@ function init(){
       b.addEventListener('click',function(){show(t)});
     }
   }
+  tab('clip','CLIP');   /* the selected clip's own settings: crop, blend mode, chroma key, keyframes, speed ... */
   tab('tools','TOOLS');
   function show(t){
-    col.classList.toggle('pp-tab-fx',t==='fx');col.classList.toggle('pp-tab-tools',t==='tools');
-    if(t==='fx'||t==='tools') col.classList.remove('pp6-dock-on');
-    bar.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.t===t))});
+    col.classList.toggle('pp-tab-fx',t==='fx'||t==='clip');col.classList.toggle('pp-tab-tools',t==='tools');
+    if(t==='fx'||t==='clip'||t==='tools') col.classList.remove('pp6-dock-on');
+    bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b.dataset.t===t);b.setAttribute('aria-selected',String(b.dataset.t===t))});
     col.scrollTop=0;
   }
   var had=null;
@@ -8565,9 +8567,9 @@ function wav(sec,beeps){var sr=24000,n=Math.round(sec*sr),b=new ArrayBuffer(44+n
  for(var i=0;i<n;i++){var t=i/sr,on=beeps?(t%1)<0.1:true,a=on?0.125*Math.sin(2*Math.PI*1000*t):0;v.setInt16(44+i*2,Math.round(a*32767),true)}
  var u=new Uint8Array(b),s="";for(var j=0;j<u.length;j+=8192)s+=String.fromCharCode.apply(null,u.subarray(j,j+8192));return "data:audio/wav;base64,"+btoa(s)}
 function svg(inner){return "data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'+inner+'</svg>')))}
-function bars(){var c=["#c0c0c0","#c0c000","#c04000","#00c000","#c000c0","#c00000","#c04000"],h="";
+function bars(){var c=["#c0c0c0","#c0c000","#00c0c0","#00c000","#c000c0","#c00000","#0000c0"],h="";
  c.forEach(function(x,i){h+='<rect x="'+Math.round(i*1280/7)+'" y="0" width="187" height="480" fill="'+x+'"/>'});
- var d=["#c04000","#101010","#c000c0","#101010","#c04000","#101010","#c0c0c0"];d.forEach(function(x,i){h+='<rect x="'+Math.round(i*1280/7)+'" y="480" width="187" height="60" fill="'+x+'"/>'});
+ var d=["#0000c0","#101010","#c000c0","#101010","#00c0c0","#101010","#c0c0c0"];d.forEach(function(x,i){h+='<rect x="'+Math.round(i*1280/7)+'" y="480" width="187" height="60" fill="'+x+'"/>'});
  h+='<rect y="540" width="1280" height="180" fill="#101010"/><text x="640" y="650" fill="#fff" font-family="monospace" font-size="44" text-anchor="middle">1 kHz  -18 dBFS</text>';return svg(h)}
 function num(n){return svg('<rect width="1280" height="720" fill="#111"/><circle cx="640" cy="360" r="250" fill="none" stroke="#888" stroke-width="6"/><path d="M640 60V660M340 360H940" stroke="#555" stroke-width="3"/><text x="640" y="470" fill="#fff" font-family="sans-serif" font-weight="700" font-size="340" text-anchor="middle">'+n+'</text>')}
 function addAsset(id,name,type,mime,dur,data,w,h){project.assets[id]={id:id,name:name,type:type,mime:mime,duration:dur,fileData:data,width:w,height:h};return project.assets[id]}
@@ -8724,7 +8726,7 @@ try{window.AMIYO_EDITOR_BUILD="prx-step05-leaders"}catch(e){}
   register({id:"chroma",label:"Chromatic aberration",icon:"\uD83C\uDF08",
     params:[{k:"amount",label:"Amount (px)",min:0,max:40,step:1,def:6},{k:"angle",label:"Angle (degrees)",min:0,max:360,step:5,def:0},{k:"mode",label:"Style",type:"select",def:"line",opts:[["line","Straight line"],["radial","Radial (stronger at the edges)"]]}],
     draw:function(c,W,H,p,t,clip,u){
-      var S=u.snap(W,H), T=u.tmp(W,H), x=T.getContext("2d"), a=p.angle*Math.PI/180, cols=["#ff0000","#00ff00","#ff5500"], sgn=[1,0,-1];
+      var S=u.snap(W,H), T=u.tmp(W,H), x=T.getContext("2d"), a=p.angle*Math.PI/180, cols=["#ff0000","#00ff00","#0000ff"], sgn=[1,0,-1];
       c.globalCompositeOperation="source-over"; c.fillStyle="#000"; c.fillRect(0,0,W,H);
       for(var i=0;i<3;i++){
         x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation="source-over"; x.clearRect(0,0,W,H);
@@ -9044,7 +9046,7 @@ try{window.AMIYO_EDITOR_BUILD="prx-step05-leaders"}catch(e){}
       var a=Math.floor(((c.inPoint||0)+i*hop*sp)*sr), b=Math.min(d.length,Math.floor(((c.inPoint||0)+(i+1)*hop*sp)*sr)); if(b<=a){ db.push(-90); continue; }
       var s=0; for(var j=a;j<b;j++) s+=d[j]*d[j]; var r=Math.sqrt(s/(b-a)); db.push(r>0?20*Math.log10(r):-90);
     }
-    var so=db.slice().sort(function(x,y){ return x-y; }), floor=so[Math.floor(so.length*0.1)], thr=Math.max(S.thr,floor+8), out=[], cur=null;
+    var so=db.slice().sort(function(x,y){ return x-y; }), floor=so[Math.floor(so.length*0.1)], loud=so[Math.floor(so.length*0.95)], thr=Math.max(S.thr,Math.min(floor+8,loud-10))   /* a voice without pauses has no quiet part to compare with: nothing was found and nothing ducked */, out=[], cur=null;
     for(i=0;i<n;i++){
       if(db[i]>thr){ if(!cur) cur=[c.start+i*hop,c.start+(i+1)*hop]; else cur[1]=c.start+(i+1)*hop; } else if(cur){ out.push(cur); cur=null; }
     }
@@ -9420,7 +9422,7 @@ try{window.AMIYO_EDITOR_BUILD="prx-step05-leaders"}catch(e){}
     else if(k==="defs"){ kit.edit("Reset Pro FX settings",function(){ T.forEach(function(c){ c.fxPost=stackOf(c).filter(function(e){ return e.type!=="match"; }).map(function(e){ var d=W35FX.reg[e.type]; return d?{id:e.id,type:e.type,enabled:e.enabled!==false,p:W35FX.defaults(d)}:e; }); }); }); try{ renderPreviewFrame(); }catch(e){} kit.say("Settings reset"); }
     else if(k==="on"||k==="offall"){ kit.edit("Pro FX on/off",function(){ T.forEach(function(c){ stackOf(c).forEach(function(e){ e.enabled=k==="on"; }); }); }); try{ renderPreviewFrame(); }catch(e){} }
     else if(k==="clear"){ kit.edit("Remove all Pro FX",function(){ T.forEach(function(c){ c.fxPost=[]; }); }); try{ renderPreviewFrame(); }catch(e){} kit.say("Pro FX removed"); }
-    else if(k==="rep"){ try{ navigator.clipboard.writeText(text()); kit.say("Report copied"); }catch(e){ kit.say("Could not copy. Select the text instead."); } return; }
+    else if(k==="rep"){ navigator.clipboard.writeText(text()).then(function(){ kit.say("Report copied"); },function(){ kit.say("Could not copy. Select the text instead."); }); return; }
     api.paint();
   });
   window.W35FX.report={open:function(){ sh.open(); },text:text,lines:lines,load:load,rating:rating};

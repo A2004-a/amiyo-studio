@@ -1,5 +1,4 @@
 # Amiyo Studio Auto-Updater
-$appVersion = "1.0.0"
 $githubRepo = "A2004-a/amiyo-studio"
 $zipUrl = "https://github.com/$githubRepo/archive/refs/heads/main.zip"
 
@@ -26,7 +25,6 @@ $searchLocations = @(
     (Join-Path $env:LOCALAPPDATA "Programs\amiyo-studio"),
     (Join-Path $env:LOCALAPPDATA "Programs\Amiyo Studio"),
     "C:\Program Files\Amiyo Studio",
-    (Join-Path $env:USERPROFILE "Desktop\amiyo studio 2"),
     (Join-Path $env:USERPROFILE "amiyo-studio")
 )
 
@@ -44,18 +42,28 @@ if (-not $targetDir) {
     Write-Host "[OK] Found existing installation at: $targetDir" -ForegroundColor Green
 }
 
-# 2. Update via git or archive download
+# 2. A copy that can update itself does so: same checks as on a Mac or Linux
+if ((Test-Path (Join-Path $targetDir "terminal\commands\update.js")) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    node (Join-Path $targetDir "bin\cli.js") update
+    return
+}
+
+# Otherwise: git, or the archive
 $updated = $false
 if (Test-Path (Join-Path $targetDir ".git")) {
     try {
         Write-Host "[INFO] Pulling latest updates via git..." -ForegroundColor Cyan
         Push-Location $targetDir
+        $dirty = git status --porcelain 2>$null
+        if ($dirty) { Write-Host "[STOP] You have changed files that are not committed. Nothing was updated." -ForegroundColor Yellow; Pop-Location; return }
+        if ((git rev-parse --abbrev-ref HEAD) -ne "main") { Write-Host "[STOP] This copy is not on the main branch. Nothing was updated." -ForegroundColor Yellow; Pop-Location; return }
         git fetch origin main 2>&1 | Out-Null
-        git reset --hard origin/main 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { git merge --ff-only FETCH_HEAD 2>&1 | Out-Null }
+        if ($LASTEXITCODE -ne 0) { Write-Host "[STOP] It could not be updated. Nothing was changed." -ForegroundColor Yellow; Pop-Location; return }
         Pop-Location
         $updated = $true
     } catch {
-        $updated = $false
+        Write-Host "[STOP] Git did not work, so nothing was changed: $_" -ForegroundColor Yellow; Pop-Location; return
     }
 }
 
@@ -82,13 +90,13 @@ $winApps = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps"
 $userBin = Join-Path $env:USERPROFILE "bin"
 
 $amiyoCmd = Join-Path $binDir "amiyo.cmd"
-$amiyoPs1 = Join-Path $binDir "amiyo.ps1"
 
+# a one-line starter that points at this copy, so it never goes out of date
 foreach ($loc in @($npmDir, $winApps, $userBin)) {
     try {
         if ($loc -and (Test-Path -LiteralPath $loc -ErrorAction SilentlyContinue)) {
-            Copy-Item -LiteralPath $amiyoCmd -Destination (Join-Path $loc "amiyo.cmd") -Force -ErrorAction SilentlyContinue 2>$null
-            Copy-Item -LiteralPath $amiyoPs1 -Destination (Join-Path $loc "amiyo.ps1") -Force -ErrorAction SilentlyContinue 2>$null
+            [System.IO.File]::WriteAllText((Join-Path $loc "amiyo.cmd"), "@call `"$amiyoCmd`" %*`r`n", [System.Text.Encoding]::ASCII)
+            Remove-Item (Join-Path $loc "amiyo.ps1") -Force -ErrorAction SilentlyContinue
         }
     } catch {}
 }

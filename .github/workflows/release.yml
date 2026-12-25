@@ -16,7 +16,6 @@ jobs:
       matrix:
         include:
           - { name: win-x64,   os: windows-latest, script: 'dist:win64', file: 'dist/Amiyo-Studio-win-x64.exe' }
-          - { name: win-ia32,  os: windows-latest, script: 'dist:win32', file: 'dist/Amiyo-Studio-win-ia32.exe' }
           - { name: linux,     os: ubuntu-latest,  script: 'dist:linux', file: 'dist/Amiyo-Studio-linux-x86_64.AppImage' }
           - { name: mac,       os: macos-latest,   script: 'dist:mac',   file: 'dist/Amiyo-Studio-mac.dmg' }
     runs-on: ${{ matrix.os }}

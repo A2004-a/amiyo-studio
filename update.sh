@@ -1,59 +1,22 @@
 #!/usr/bin/env bash
-# Amiyo Studio - Linux / macOS 1-Line Updater
-# Usage: curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/update.sh | bash
+# Amiyo Studio: get the latest version (macOS, Linux, WSL, Android)
+#   curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/update.sh | bash
+# Your own changes are never overwritten: if there are any, it stops and says so.
+set -eu
+ok()  { printf '✓ %s\n' "$1"; }
+die() { printf '✗ %s\n' "$1" >&2; exit 1; }
+is_studio() { [ -f "$1/index.html" ] && [ -f "$1/bin/cli.js" ]; }
 
-set -e
+if is_studio "$PWD"; then DIR="$PWD"; elif is_studio "$HOME/.amiyo-studio"; then DIR="$HOME/.amiyo-studio"
+else die "Amiyo Studio is not installed. Install it with: curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/install.sh | bash"; fi
 
-APP_VERSION="1.0.0"
+# the installed copy knows how to update itself
+if [ -f "$DIR/terminal/commands/update.js" ] && command -v node >/dev/null 2>&1; then exec node "$DIR/bin/cli.js" update "$@"; fi
 
-echo -e "\033[33m       /\\\033[0m"
-echo -e "\033[33m      /  \\\033[0m"
-echo -e "\033[33m     / /\\ \\       \033[31m>>  AMIYO STUDIO UPDATER\033[0m"
-echo -e "\033[33m    / /  \\ \\          \033[36mUpdating old version to latest release...\033[0m"
-echo -e "\033[33m   / /____\\ \\\033[0m"
-echo -e "\033[33m  /_/      \\_\\\033[0m"
-echo -e "\033[33m =============\033[0m"
-echo -e "\033[36m==========================================\033[0m"
-echo -e "\033[33m       Amiyo Studio Auto-Updater          \033[0m"
-echo -e "\033[36m==========================================\033[0m"
-
-TARGET_DIR=""
-STANDARD_DIR="$HOME/.amiyo-studio"
-
-if [ -f "index.html" ] && [ -f "bin/cli.js" ]; then
-    TARGET_DIR="$(pwd)"
-elif [ -f "${STANDARD_DIR}/index.html" ]; then
-    TARGET_DIR="${STANDARD_DIR}"
-else
-    TARGET_DIR="${STANDARD_DIR}"
-    mkdir -p "${STANDARD_DIR}"
-fi
-
-echo -e "\033[32m[INFO] Updating installation at: ${TARGET_DIR}\033[0m"
-
-if [ -d "${TARGET_DIR}/.git" ]; then
-    echo -e "\033[36m[INFO] Pulling latest updates via git...\033[0m"
-    cd "${TARGET_DIR}"
-    git fetch origin main > /dev/null 2>&1 || true
-    git reset --hard origin/main > /dev/null 2>&1 || true
-else
-    echo -e "\033[36m[INFO] Downloading latest release archive...\033[0m"
-    ZIP_URL="https://github.com/A2004-a/amiyo-studio/archive/refs/heads/main.zip"
-    TEMP_ZIP="/tmp/amiyo_update.zip"
-    curl -fsSL "${ZIP_URL}" -o "${TEMP_ZIP}"
-    unzip -q -o "${TEMP_ZIP}" -d /tmp/amiyo_update_ext
-    cp -rf /tmp/amiyo_update_ext/amiyo-studio-main/* "${TARGET_DIR}/"
-    rm -rf "${TEMP_ZIP}" /tmp/amiyo_update_ext
-fi
-
-# Update CLI symlink
-mkdir -p "$HOME/.local/bin"
-chmod +x "${TARGET_DIR}/bin/cli.js"
-ln -sf "${TARGET_DIR}/bin/cli.js" "$HOME/.local/bin/amiyo"
-ln -sf "${TARGET_DIR}/bin/cli.js" "$HOME/.local/bin/amiyo-studio"
-
-echo -e "\n\033[32m==========================================\033[0m"
-echo -e "\033[32m  [OK] Amiyo Studio Updated Successfully! \033[0m"
-echo -e "\033[32m==========================================\033[0m"
-echo -e "To open Amiyo Studio now, run:"
-echo -e "  \033[33mamiyo\033[0m"
+# older copies, or no Node.js
+command -v git >/dev/null 2>&1 && [ -d "$DIR/.git" ] || die "This old copy cannot update itself. Rename $DIR, then install again."
+[ -z "$(git -C "$DIR" status --porcelain)" ] || die "You changed files in $DIR, so nothing was updated. Commit them first."
+[ "$(git -C "$DIR" rev-parse --abbrev-ref HEAD)" = main ] || die "$DIR is not on the main branch, so nothing was updated."
+git -C "$DIR" fetch --quiet origin main || die "GitHub could not be reached, so nothing was changed."
+git -C "$DIR" merge --ff-only --quiet FETCH_HEAD || die "Your copy has commits that GitHub does not have, so nothing was updated."
+ok "Up to date. Open it with: amiyo"

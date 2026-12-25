@@ -1,6 +1,10 @@
 /* Amiyo Studio - 01-core-guards.js */
 /* Head & core performance guards and throttlers */
 /* Global hook and state guards */
+/* the desktop app has no prompt() of its own: its shell shows the question in a small window instead */
+if(window.amiyoNative&&window.amiyoNative.ask) window.prompt=function(m,d){ return window.amiyoNative.ask(m==null?"":String(m),d==null?"":String(d)); };
+/* key names as they are printed on this computer's keyboard */
+window.amiyoKeyText=/Mac/.test(navigator.platform)?function(s){ return String(s).replace(/\b(?:Ctrl\/Cmd|Ctrl)\s?\+\s?/g,"⌘").replace(/\bShift\s?\+\s?/g,"⇧").replace(/\bAlt\s?\+\s?/g,"⌥"); }:String;
 window.__amiyoPostHooks = window.__amiyoPostHooks || [];
 window.amiyoAfterFrame = window.amiyoAfterFrame || function(fn){ if(typeof fn==="function") window.__amiyoPostHooks.push(fn); };
 

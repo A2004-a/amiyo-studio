@@ -1,39 +1,36 @@
 @echo off
 setlocal enabledelayedexpansion
 
-rem Check version requests
-if /i "%~1"=="--version" goto :show_version
-if /i "%~1"=="-v" goto :show_version
-if /i "%~1"=="version" goto :show_version
-if /i "%~1"=="-version" goto :show_version
-if /i "%~1"=="/v" goto :show_version
-
-rem Check update requests
-if /i "%~1"=="update" goto :do_update
-if /i "%~1"=="upgrade" goto :do_update
-if /i "%~1"=="--update" goto :do_update
-
-rem Check help requests
-if /i "%~1"=="--help" goto :show_help
-if /i "%~1"=="-h" goto :show_help
-if /i "%~1"=="help" goto :show_help
-if /i "%~1"=="-help" goto :show_help
-if /i "%~1"=="/?" goto :show_help
-
-rem Resolve application root directory
+rem Where is Amiyo Studio? Next to this file, or in one of the places the installers use
 set "APP_DIR=%~dp0.."
 if not exist "%APP_DIR%\index.html" (
-  if exist "%USERPROFILE%\Desktop\amiyo studio 2\index.html" (
-    set "APP_DIR=%USERPROFILE%\Desktop\amiyo studio 2"
-  ) else if exist "%LOCALAPPDATA%\AmiyoStudio\index.html" (
+  if exist "%LOCALAPPDATA%\AmiyoStudio\index.html" (
     set "APP_DIR=%LOCALAPPDATA%\AmiyoStudio"
   ) else if exist "%USERPROFILE%\amiyo-studio\index.html" (
     set "APP_DIR=%USERPROFILE%\amiyo-studio"
   )
 )
 
-rem Check modern native desktop app installations (v1.0.0+)
+if "%~1"=="" goto :open_app
+
+rem With Node.js, every command runs the same code as on a Mac or Linux
+where node >nul 2>&1
+if errorlevel 1 goto :no_node
+if not exist "%APP_DIR%\bin\cli.js" goto :no_node
+node "%APP_DIR%\bin\cli.js" %*
+exit /b %ERRORLEVEL%
+
+:no_node
+for %%a in (--version -v version -version /v) do if /i "%~1"=="%%a" goto :show_version
+for %%a in (update upgrade --update) do if /i "%~1"=="%%a" goto :do_update
+for %%a in (--help -h help -help /?) do if /i "%~1"=="%%a" goto :show_help
+echo [STOP] "amiyo %~1" needs Node.js. Get it from https://nodejs.org
+exit /b 1
+
+:open_app
+rem The desktop app, when it is installed (1.0.0 or newer)
 set "NATIVE_EXE="
+set "CANDIDATE="
 if exist "%LOCALAPPDATA%\Programs\amiyo-studio\Amiyo Studio.exe" set "CANDIDATE=%LOCALAPPDATA%\Programs\amiyo-studio\Amiyo Studio.exe"
 if not defined CANDIDATE if exist "%LOCALAPPDATA%\Programs\Amiyo Studio\Amiyo Studio.exe" set "CANDIDATE=%LOCALAPPDATA%\Programs\Amiyo Studio\Amiyo Studio.exe"
 
@@ -49,30 +46,33 @@ if defined CANDIDATE (
 )
 
 if defined NATIVE_EXE (
-  start "" "!NATIVE_EXE!" %*
+  start "" "!NATIVE_EXE!"
   exit /b 0
 )
 
-rem If Node.js is installed, use cli.js for full NLE engine
 where node >nul 2>&1
-if %ERRORLEVEL% equ 0 (
-  if exist "%APP_DIR%\bin\cli.js" (
-    node "%APP_DIR%\bin\cli.js" %*
-    exit /b %ERRORLEVEL%
-  )
-)
+if errorlevel 1 goto :in_browser
+if not exist "%APP_DIR%\bin\cli.js" goto :in_browser
+node "%APP_DIR%\bin\cli.js"
+exit /b %ERRORLEVEL%
 
-rem If Node.js is not installed, open index.html directly in browser
-echo Opening Amiyo Studio v1.0.0...
+:in_browser
+if not exist "%APP_DIR%\index.html" (
+  echo [STOP] Amiyo Studio was not found on this computer.
+  exit /b 1
+)
+echo Opening Amiyo Studio...
 start "" "%APP_DIR%\index.html"
 exit /b 0
 
 :show_version
-echo Amiyo Studio v1.0.0
+set "V="
+if exist "%APP_DIR%\package.json" for /f "tokens=2 delims=:, " %%v in ('findstr /c:"\"version\"" "%APP_DIR%\package.json"') do if not defined V set "V=%%~v"
+if defined V (echo Amiyo Studio v%V%) else (echo Amiyo Studio)
 exit /b 0
 
 :show_help
-echo Amiyo Studio CLI v1.0.0
+echo Amiyo Studio
 echo.
 echo Usage:
 echo   amiyo                 Directly open Amiyo Studio
@@ -86,27 +86,7 @@ exit /b 0
 :do_update
 if exist "%APP_DIR%\update.cmd" (
   call "%APP_DIR%\update.cmd"
-  exit /b %ERRORLEVEL%
+  exit /b !ERRORLEVEL!
 )
-if exist "%USERPROFILE%\Desktop\amiyo studio 2\update.cmd" (
-  call "%USERPROFILE%\Desktop\amiyo studio 2\update.cmd"
-  exit /b %ERRORLEVEL%
-)
-if exist "%LOCALAPPDATA%\AmiyoStudio\update.cmd" (
-  call "%LOCALAPPDATA%\AmiyoStudio\update.cmd"
-  exit /b %ERRORLEVEL%
-)
-where node >nul 2>&1
-if %ERRORLEVEL% equ 0 (
-  if exist "%APP_DIR%\scripts\update.js" (
-    node "%APP_DIR%\scripts\update.js"
-    exit /b %ERRORLEVEL%
-  )
-  if exist "%USERPROFILE%\Desktop\amiyo studio 2\scripts\update.js" (
-    node "%USERPROFILE%\Desktop\amiyo studio 2\scripts\update.js"
-    exit /b %ERRORLEVEL%
-  )
-)
-echo Updating Amiyo Studio from GitHub...
-powershell -NoProfile -Command "irm https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/update.ps1 | iex"
-exit /b %ERRORLEVEL%
+echo [STOP] Amiyo Studio was not found, so nothing was updated.
+exit /b 1

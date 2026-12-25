@@ -29,5 +29,8 @@ pnpm-debug.log*
 .gemini/
 
 
+# Pictures from the screen checks
+tests/pages/out/
+
 # Built installers
 dist/

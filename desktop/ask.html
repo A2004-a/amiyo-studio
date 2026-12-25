@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Amiyo Studio</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#17181c;color:#eceef2;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+form{padding:20px;display:flex;flex-direction:column;gap:12px}
+label{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto}
+input{width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid #3a3d46;background:#0e0f12;color:inherit;font:inherit;outline:none}
+input:focus{border-color:#ff8a4c;box-shadow:0 0 0 3px #ff8a4c33}
+div{display:flex;justify-content:flex-end;gap:8px}
+button{height:32px;min-width:84px;padding:0 14px;border-radius:8px;border:1px solid #3a3d46;background:#24262c;color:inherit;font:inherit;font-weight:600}
+button:focus-visible{outline:2px solid #ffb48c;outline-offset:2px}
+button[type=submit]{background:#ff8a4c;border-color:#ff8a4c;color:#1a0f08}
+</style></head>
+<body><form id="f"><label for="v" id="m"></label><input id="v" autocomplete="off" spellcheck="false"><div><button type="button" id="c">Cancel</button><button type="submit">OK</button></div></form>
+<script src="ask-page.js"></script></body></html>

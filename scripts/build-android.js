@@ -6,6 +6,13 @@ const rootDir = path.resolve(__dirname, '..');
 const androidDir = path.join(rootDir, 'android');
 const distDir = path.join(rootDir, 'dist');
 
+const tools = require('../terminal/lib/android')();
+if (!tools.ready) {
+  console.error(`✗ The Android app cannot be built on this computer yet: it ${tools.why}.`);
+  console.error('  Java 17: https://adoptium.net   Android SDK: https://developer.android.com/studio');
+  process.exit(1);
+}
+
 console.log('--- Step 1: Syncing web assets into Android project ---');
 require('./sync-android.js');
 
@@ -13,20 +20,9 @@ if (!fs.existsSync(distDir)) {
   fs.mkdirSync(distDir, { recursive: true });
 }
 
-// 2. Ensure SDK path and local.properties
-const sdkCandidates = [
-  process.env.ANDROID_HOME,
-  process.env.ANDROID_SDK_ROOT,
-  '/usr/local/lib/android/sdk',
-  '/opt/android/sdk',
-  process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk') : null
-].filter(Boolean);
-
-let foundSdk = sdkCandidates.find(p => fs.existsSync(p));
-if (!foundSdk) {
-  foundSdk = process.env.ANDROID_HOME || '/usr/local/lib/android/sdk';
-}
-console.log('Using Android SDK path:', foundSdk);
+// 2. The Android SDK and a Java that Gradle 8.5 can run on
+const foundSdk = tools.sdk;
+console.log(`Using Android SDK ${foundSdk} and Java ${tools.java}`);
 
 const localPropertiesPath = path.join(androidDir, 'local.properties');
 // Normalize path for Gradle (forward slashes)
@@ -55,7 +51,7 @@ console.log(`Executing: ${gradlewCmd} in ${androidDir}`);
 const buildEnv = Object.assign({}, process.env, {
   ANDROID_HOME: foundSdk,
   ANDROID_SDK_ROOT: foundSdk
-});
+}, tools.javaHome ? { JAVA_HOME: tools.javaHome } : {});
 
 try {
   execSync(gradlewCmd, {

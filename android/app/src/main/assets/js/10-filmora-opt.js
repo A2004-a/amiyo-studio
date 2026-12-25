@@ -1871,8 +1871,9 @@ function save(){try{localStorage.setItem('amiyo_ui20_insp',JSON.stringify(closed
 function apply(){var gs=insp.querySelectorAll('.group');
  for(var i=1;i<gs.length;i++){var h=gs[i].querySelector(':scope>h3');if(!h)continue;
   var k=(h.textContent||'').trim();h.setAttribute('role','button');h.setAttribute('tabindex','0');
-  var c=!!closed[k];if(gs[i].classList.contains('ui20-c')!==c)gs[i].classList.toggle('ui20-c',c);h.setAttribute('aria-expanded',c?'false':'true')}}
-function tog(h){var g=h.parentNode,k=(h.textContent||'').trim(),c=!g.classList.contains('ui20-c');
+  if(gs[i].querySelector(':scope>.ins-chev')){gs[i].classList.remove('ui20-c');continue}var c=!!closed[k];if(gs[i].classList.contains('ui20-c')!==c)gs[i].classList.toggle('ui20-c',c);h.setAttribute('aria-expanded',c?'false':'true')}}
+function tog(h){if(h.parentNode.querySelector(':scope>.ins-chev'))return;   /* this section already has a fold arrow of its own */
+ var g=h.parentNode,k=(h.textContent||'').trim(),c=!g.classList.contains('ui20-c');
  g.classList.toggle('ui20-c',c);if(c)closed[k]=1;else delete closed[k];h.setAttribute('aria-expanded',c?'false':'true');save()}
 insp.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('h3');if(h&&h.parentNode.classList.contains('group')&&h.parentNode!==insp.querySelector('.group'))tog(h)});
 insp.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.tagName==='H3'){e.preventDefault();tog(e.target)}});
@@ -2829,13 +2830,10 @@ var P=window.amiyoPro,sc=document.getElementById('timelineScroll'),tb=document.q
 /* Pro 8: Follow button - during playback the timeline scrolls to keep the playhead in view (remembered between sessions) */
 var on=true;try{on=localStorage.getItem('amiyoProFollow')!=='0'}catch(e){}
 var b=document.createElement('button');b.id='proFollow';b.className='toolbtn';b.textContent='\u25B6 Follow';b.title='Keep the playhead in view while playing';
-function paint(){b.classList.toggle('on',on)}paint();
+function paint(){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);window.__tlFollowOff=!on}paint();
 b.addEventListener('click',function(){on=!on;paint();try{localStorage.setItem('amiyoProFollow',on?'1':'0')}catch(e){}});
 var ref=document.getElementById('fitTimelineBtn');ref&&ref.parentNode?ref.parentNode.insertBefore(b,ref.nextSibling):tb.appendChild(b);
-var down=false,last=-1;window.addEventListener('pointerdown',function(){down=true},true);window.addEventListener('pointerup',function(){down=false},true);
-(function loop(){requestAnimationFrame(loop);if(!on||down)return;var t=currentTime;if(t===last)return;last=t;
- var x=labelW()+timeToPx(t),vl=sc.scrollLeft+labelW(),vr=sc.scrollLeft+sc.clientWidth;
- if(x>vr-40||x<vl)sc.scrollLeft=Math.max(0,x-labelW()-sc.clientWidth*.2)})();
+/* the scrolling itself is done once, in 03-editor-core (three loops used to compete, and one ignored this button) */
 
 }catch(e){try{console.warn("ui20-s67",e)}catch(_){}}})();
 
@@ -2973,6 +2971,7 @@ window.amiyoZoom={fitAll:fitAll,fitSel:fitSel};
 ;
 /* ==================== Script 1513 id="amiyo-p08" ==================== */
 (function(){try{
+if(document.getElementById('proFollow'))return;   /* the Follow button exists already */
 var K='amiyo.p.follow',on=true;try{on=localStorage.getItem(K)!=='0'}catch(e){}
 var b=document.createElement('button');b.id='pFollow';b.type='button';b.textContent='Follow';b.title='Scroll the timeline to keep the playhead in view while playing';
 function paint(){b.classList.toggle('on',on)}paint();
@@ -3201,7 +3200,11 @@ function cnt(k){try{return project.tracks.filter(function(t){return t.kind===k&&
 function clips(){try{return project.clips.length}catch(e){try{return project.tracks.reduce(function(n,t){return n+((t.clips||[]).length)},0)}catch(_){return -1}}}
 var tries=0;(function go(){var L=window.AMIYO_PP3&&window.AMIYO_PP3.layout;
  if(!L||!window.amiyoDD){if(tries++<30)return setTimeout(go,400);return}
- if(clips()===0&&(cnt('video')<3||cnt('audio')<3)){try{L()}catch(e){}}
+ if(clips()===0&&(cnt('video')<3||cnt('audio')<3)){
+  /* setting up the default tracks is not an edit: keep it out of Undo, which used to remove the tracks of a brand-new project */
+  var hs=(project.history&&project.history.entries||[]).slice(),hx=project.history?project.history.index:-1;
+  try{L()}catch(e){}
+  if(project.history){project.history.entries=hs;project.history.index=hx;try{updateUndoRedo()}catch(e){}}}
  window.AMIYO_PP4=window.AMIYO_PP4||{};window.AMIYO_PP4.step=6})();
 
 })()}catch(e){try{console.warn("pp4-s06",e)}catch(_){}}}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();
@@ -3285,16 +3288,17 @@ if(document.readyState==='complete')setTimeout(go,50);else addEventListener('loa
   function K(label,code,o,k){return {l:label,k:k,f:function(){key(code,o)},keyed:1}}
   var S={sep:1};
   var MENUS=[
-   {n:'File',items:function(){return [B('Import media…','importBtn','Ctrl+I'),B('Import hub…','importHubBtn'),S,B('Save now','amSave','Ctrl+S'),B('Saved versions…','versionsBtn'),B('Share / back up…','shareBtn'),S,B('Export video…','exportBtn','Ctrl+E'),B('Export audio…','audioExportBtn'),B('Export GIF…','gifExportBtn'),B('Export image sequence…','seqExportBtn'),B('Export captions…','amiyoExportCaps')]}},
-   {n:'Edit',items:function(){return [B('Undo','undoBtn','Ctrl+Z'),B('Redo','redoBtn','Ctrl+Shift+Z'),S,K('Cut','KeyX',{ctrl:1},'Ctrl+X'),K('Copy','KeyC',{ctrl:1},'Ctrl+C'),K('Paste','KeyV',{ctrl:1},'Ctrl+V'),B('Paste insert','prPasteInsBtn','Ctrl+Shift+V'),S,B('Delete','deleteBtn','Del'),B('Ripple delete','rippleDeleteBtn','Shift+Del'),S,K('Select all','KeyA',{ctrl:1},'Ctrl+A'),S,B('Settings…','settingsBtn')]}},
+   {n:'File',items:function(){var A=window.AmiyoProject||{},D=/^Mac/.test(navigator.platform)?'⌘':'Ctrl+',N=document.documentElement.classList.contains('native-app');return [{l:'New project…',k:N?D+'N':'',f:A.create},{l:'Open project…',k:N?D+'O':'',f:A.open},S,B('Import media…','importBtn','Ctrl+I'),B('Import hub…','importHubBtn'),S,K('Save project file','KeyS',{ctrl:1},'Ctrl+S'),B('Storage and recovery…','amSave'),B('Saved versions…','versionsBtn'),B('Share / back up…','shareBtn'),S,B('Export video…','exportBtn','Ctrl+E'),B('Export audio…','audioExportBtn'),B('Export GIF…','gifExportBtn'),B('Export image sequence…','seqExportBtn'),B('Export captions…','amiyoExportCaps')]}},
+   {n:'Edit',items:function(){return [B('Undo','undoBtn','Ctrl+Z'),B('Redo','redoBtn','Ctrl+Shift+Z'),S,K('Cut','KeyX',{ctrl:1},'Ctrl+X'),K('Copy','KeyC',{ctrl:1},'Ctrl+C'),K('Paste','KeyV',{ctrl:1},'Ctrl+V'),B('Paste insert','prPasteInsBtn','Ctrl+Shift+V'),S,B('Delete','deleteBtn','Del'),B('Ripple delete','rippleDeleteBtn','Shift+Del'),S,K('Select all','KeyA',{ctrl:1},'Ctrl+A'),K('Find everything…','KeyF',{ctrl:1},'Ctrl+F'),S,B('Settings…','settingsBtn')]}},
    {n:'Clip',items:function(){return [B('Split at playhead','splitBtn','S'),K('Speed / Duration…','KeyR',{ctrl:1},'Ctrl+R'),S,B('Insert at playhead','insertAtPlayhead',','),B('Overwrite at playhead','overwriteAtPlayhead','.'),S,B('Add video / audio','addVideoBtn'),B('Add adjustment layer','addAdjustmentBtn'),B('Add picture (PNG)','pngAddBtn')]}},
-   {n:'Sequence',items:function(){return [B('Add video track','addVideoTrackBtn'),B('Add audio track','addAudioTrackBtn'),S,B('Snap on / off','snapToggle','S'),B('Ripple trim on / off','rippleTrimToggle'),B('Snap settings…','snapCfgBtn'),S,B('Zoom in','zoomInBtn','='),B('Zoom out','zoomOutBtn','-'),B('Zoom to fit','zoomFitBtn','\\'),B('Zoom to selection','zoomSelBtn')]}},
+   {n:'Sequence',items:function(){return [B('Add video track','addVideoTrackBtn'),B('Add audio track','addAudioTrackBtn'),S,B('Snap on / off','snapToggle'),B('Ripple trim on / off','rippleTrimToggle'),B('Snap settings…','snapCfgBtn'),S,B('Zoom in','zoomInBtn','='),B('Zoom out','zoomOutBtn','-'),B('Zoom to fit','zoomFitBtn','\\'),B('Zoom to selection','zoomSelBtn')]}},
    {n:'Markers',items:function(){return [K('Add marker','KeyM',{},'M'),B('Markers panel…','navMarkersBtn')]}},
    {n:'Graphics',items:function(){return [B('New text','addTextBtn','Ctrl+T'),B('Captions…','amiyoCaptions'),B('Export captions…','amiyoExportCaps')]}},
-   {n:'View',items:function(){var light=document.body.classList.contains('light')||/dark/i.test(($('vsThemeBtn')||{}).title||'');return [B(light?'Switch to dark mode':'Switch to light mode','vsThemeBtn'),B('Colour accuracy and probe…','vsColorBtn'),S,B('Zoom to fit','zoomFitBtn'),B('Keyboard shortcuts…','shortcutsBtn')]}},
+   {n:'View',items:function(){var light=document.body.classList.contains('light')||/dark/i.test(($('vsThemeBtn')||{}).title||'');return [B('Full-screen preview','ui20Fs'),B(light?'Switch to dark mode':'Switch to light mode','vsThemeBtn'),B('Colour accuracy and probe…','vsColorBtn'),S,B('Zoom to fit','zoomFitBtn'),B('Keyboard shortcuts…','shortcutsBtn')]}},
    {n:'Window',items:function(){var a=[{h:'Workspaces'}];wsButtons().forEach(function(b){a.push({l:b.textContent.trim(),chk:b.getAttribute('aria-selected')==='true',f:function(){b.click()}})});a.push(S,B('Versions','versionsBtn'),B('Captions','amiyoCaptions'),B('Settings','settingsBtn'));return a}},
    {n:'Help',items:function(){return [B('Help and shortcuts','helpBtn','F1'),B('Keyboard shortcuts','shortcutsBtn')]}}
   ];
+  window.amiyoMenus=MENUS;   /* read by the universal search */
   var bar=document.getElementById('pp5Menu');
   if(!bar){
     bar=document.createElement('div');bar.id='pp5Menu';bar.setAttribute('role','menubar');bar.setAttribute('aria-label','Menu bar');
@@ -3329,7 +3333,7 @@ if(document.readyState==='complete')setTimeout(go,50);else addEventListener('loa
     var d=document.createElement('div');d.className='it'+(it.chk?' chk':'');d.setAttribute('role','menuitem');
     var ok=it.keyed||(it.id?has(it.id):true);if(!ok)d.classList.add('dis');
     var l=document.createElement('span');l.textContent=it.l;d.appendChild(l);
-    if(it.k){var k=document.createElement('span');k.className='k';k.textContent=it.k;d.appendChild(k)}
+    if(it.k){var k=document.createElement('span');k.className='k';k.textContent=window.amiyoKeyText(it.k);d.appendChild(k)}
     d.addEventListener('click',function(e){e.stopPropagation();close();setTimeout(function(){try{it.f()}catch(x){}},30)});
     pop.appendChild(d)});
    btns.forEach(function(b,j){b.classList.toggle('open',j===i);b.setAttribute('aria-expanded',j===i?'true':'false')});
@@ -3932,7 +3936,7 @@ if(document.readyState==='complete')setTimeout(go,1200);else addEventListener('l
    function libBind(){ var b=dock.querySelector('#pp6libOpen'); if(b) b.onclick=function(){ try{ window.amiyoLib.open(); }catch(e){ toastS('Libraries are still loading'); } }; }
    var VIEWS={pp6fx:[fxHtml,fxBind],pp6gfx:[gfxHtml,gfxBind],pp6lum:[lumHtml,lumBind],pp6lib:[libHtml,libBind]};
    function render(){ if(!cur) return; var v=VIEWS[cur]; try{ dock.innerHTML=v[0](); v[1](); }catch(e){ dock.innerHTML='<div class="pp6-note">Panel could not load.</div>'; try{console.warn('pp6-s05',e)}catch(_){} } }
-   function mark(){ [].forEach.call(tabs.querySelectorAll('button'),function(b){ if(cur&&b.dataset.t&&b.dataset.t!==cur) b.setAttribute('aria-selected','false'); if(cur&&b.dataset.t===cur) b.setAttribute('aria-selected','true'); }); }
+   function mark(){ [].forEach.call(tabs.querySelectorAll('button'),function(b){ if(cur&&b.dataset.t){ var on=b.dataset.t===cur; if(b.classList.contains('active')!==on) b.classList.toggle('active',on); if(b.getAttribute('aria-selected')!==String(on)) b.setAttribute('aria-selected',String(on)); } }); }
    function openTab(t){ cur=t; col.classList.add('pp6-dock-on'); col.classList.remove('pp-tab-fx','pp-tab-tools'); mark(); render(); col.scrollTop=0; }
    function closeDock(){ cur=null; col.classList.remove('pp6-dock-on'); }
    function build(){
@@ -3941,15 +3945,15 @@ if(document.readyState==='complete')setTimeout(go,1200);else addEventListener('l
      var b=tabs.querySelector('[data-t="'+t[0]+'"]');
      if(!b){
       b=document.createElement('button'); b.type='button'; b.dataset.t=t[0]; b.setAttribute('role','tab'); b.textContent=t[1]; b.title=t[1];
-      var tools=tabs.querySelector('[data-t="tools"]'); tabs.insertBefore(b,tools||ph||null);
+      var tools=tabs.querySelector('[data-t="clip"]')||tabs.querySelector('[data-t="tools"]'); tabs.insertBefore(b,tools||ph||null);
      }
      if(!b.__pp6Click){
       b.__pp6Click=1;
       b.addEventListener('click',function(){ openTab(t[0]); });
      }
     });
-    var fxb=tabs.querySelector('[data-t="fx"]'), tl=tabs.querySelector('[data-t="tools"]');
-    [fxb,tl].forEach(function(b){ if(b&&!b.__pp6){ b.__pp6=1; b.addEventListener('click',closeDock); } });
+    var fxb=tabs.querySelector('[data-t="fx"]'), tl=tabs.querySelector('[data-t="tools"]'), cl=tabs.querySelector('[data-t="clip"]');
+    [fxb,cl,tl].forEach(function(b){ if(b&&!b.__pp6){ b.__pp6=1; b.addEventListener('click',closeDock); } });
     if(tl&&ph&&tl.nextSibling!==ph) tabs.insertBefore(tl,ph);
    }
    build(); setInterval(function(){ build(); mark(); },800);
@@ -4195,7 +4199,7 @@ function addCss(id,css){ var st=document.createElement("style"); st.id=id; st.te
    ed.addEventListener('change',function(e){ var c=e.target; if(!c.dataset||!c.dataset.id) return; var h=hidden().filter(function(x){return x!==c.dataset.id}); if(!c.checked) h.push(c.dataset.id); try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(x){} applyHide(); });
    more.onclick=function(e){ e.stopPropagation(); draw(); var r=more.getBoundingClientRect(); ed.style.left=Math.max(8,Math.min(r.left,innerWidth-230))+'px'; ed.style.top=(r.bottom+6)+'px'; ed.classList.toggle('on'); };
    document.addEventListener('click',function(e){ if(!ed.contains(e.target)&&e.target!==more) ed.classList.remove('on'); });
-   document.addEventListener('keydown',function(e){ var t=e.target,g=t&&t.tagName; if(g==='INPUT'||g==='TEXTAREA'||g==='SELECT'||(t&&t.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey) return; if(e.key==='Home'){ setCurrentTime(0); } else if(e.key==='End'){ setCurrentTime(getProjectDuration()); } });
+   document.addEventListener('keydown',function(e){ var t=e.target,g=t&&t.tagName; if(g==='INPUT'||g==='TEXTAREA'||g==='SELECT'||(t&&t.isContentEditable)||e.ctrlKey||e.metaKey||e.altKey) return; if(e.defaultPrevented) return; if(e.key==='Home'){ setCurrentTime(0); } else if(e.key==='End'){ setCurrentTime(getProjectDuration()); } });
    applyHide(); setInterval(applyHide,2000);
   }catch(e){ try{console.warn('pp6-s10',e)}catch(_){} }
  }
@@ -4434,7 +4438,7 @@ function addCss(id,css){ var st=document.createElement("style"); st.id=id; st.te
     else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.shiftKey&&(k==='ArrowLeft'||k==='ArrowRight')){ e.preventDefault(); e.stopPropagation(); setCurrentTime(currentTime+(k==='ArrowRight'?5:-5)/fps()); }
     else if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(k==='k'||k==='K')){ e.preventDefault(); e.stopPropagation(); sendKey({key:'S',code:'KeyS',shiftKey:true}); }
    },true);
-   var ROWS=[['Selection tool','V','V'],['Track Select Forward','A','A'],['Razor','C','C'],['Slip / Slide','Y / U','Y / U'],['Rolling Edit','N','N'],['Rate Stretch','R','R'],['Hand / Zoom','H / Z','H / Z'],['Mark In / Out','I / O','I / O'],['Mark clip','X','X (preset)'],['Add edit','Ctrl+K','S'],['Add edit, all tracks','Ctrl+Shift+K','Ctrl+Shift+K (preset)'],['Lift','; ','; (preset)'],['Extract',"'","' (preset) or Shift+Delete"],['Ripple delete','Shift+Delete','Shift+Delete'],['Previous / next edit','Up / Down','Up / Down'],['Step 1 frame','Left / Right','Left / Right'],['Step 5 frames','Shift+Left / Right','Shift+Left / Right (preset)'],['Play / Pause','Space','Space'],['Shuttle','J K L','J K L'],['Go to start / end','Home / End','Home / End'],['Add marker','M','M'],['Zoom to fit','&#92;','&#92;'],['Undo / Redo','Ctrl+Z / Ctrl+Shift+Z','Ctrl+Z / Ctrl+Shift+Z'],['Command palette','(none)','Ctrl+K']];
+   var ROWS=[['Selection tool','V','V'],['Track Select Forward','A','A'],['Razor','C','C'],['Slip / Slide','Y / U','Y / U'],['Rolling Edit','N','N'],['Rate Stretch','R','R'],['Hand / Zoom','H / Z','H / Z'],['Mark In / Out','I / O','I / O'],['Mark clip','X','X (preset)'],['Add edit','Ctrl+K','Ctrl+K or S'],['Add edit, all tracks','Ctrl+Shift+K','Ctrl+Shift+K (preset)'],['Lift','; ','; (preset)'],['Extract',"'","' (preset) or Shift+Delete"],['Ripple delete','Shift+Delete','Shift+Delete'],['Previous / next edit','Up / Down','Up / Down'],['Step 1 frame','Left / Right','Left / Right'],['Step 5 frames','Shift+Left / Right','Shift+Left / Right (preset)'],['Play / Pause','Space','Space'],['Shuttle','J K L','J K L'],['Go to start / end','Home / End','Home / End'],['Add marker','M','M'],['Zoom to fit','&#92;','&#92;'],['Undo / Redo','Ctrl+Z / Ctrl+Shift+Z','Ctrl+Z / Ctrl+Shift+Z'],['Command palette','(none)','Ctrl+Shift+P']];
    function sheet(q){ q=(q||'').toLowerCase(); var rows=ROWS.filter(function(r){ return !q||(r[0]+r[1]+r[2]).toLowerCase().indexOf(q)>=0; });
     return '<div style="min-width:300px;max-width:440px;display:grid;gap:8px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pp6kOn"'+(on()?' checked':'')+'> Premiere preset on (adds the extra keys)</label><input type="search" id="pp6kQ" placeholder="Search a job or key" value="'+q.replace(/"/g,'')+'" style="height:28px">'+
      '<div style="max-height:50vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;opacity:.6"><th>Job</th><th>Premiere</th><th>Here</th></tr>'+rows.map(function(r){ return '<tr><td style="padding:3px 4px">'+r[0]+'</td><td style="padding:3px 4px;font-family:ui-monospace,monospace">'+r[1]+'</td><td style="padding:3px 4px;font-family:ui-monospace,monospace">'+r[2]+'</td></tr>'; }).join('')+'</table></div></div>'; }
@@ -4726,7 +4730,7 @@ function addCss(id,css){ var st=document.createElement("style"); st.id=id; st.te
    window.__pp6s20=1; window.AMIYO_PP6=window.AMIYO_PP6||{}; window.AMIYO_PP6.step=20;
    try{ pr2Register('Premiere UI check','',check); pr2Register('Premiere tour','',tour); pr2Register('Premiere help','',help); }catch(e){}
    window.AMIYO_PP6.final={check:check,tests:tests,tour:tour,help:help};
-   var KEY='amiyoPP6tourHint'; try{ if(!localStorage.getItem(KEY)){ localStorage.setItem(KEY,'1'); setTimeout(function(){ say('New: Pr Tools > Premiere tour and Premiere help'); },2500); } }catch(e){}
+   var KEY='amiyoPP6tourHint'; try{ if(false){ setTimeout(function(){ say('New: Pr Tools > Premiere tour and Premiere help'); },2500); } }catch(e){}
   }catch(e){ try{console.warn('pp6-s20',e)}catch(_){} }
  }
  if(document.readyState==='complete') setTimeout(go,2000); else addEventListener('load',function(){ setTimeout(go,2000); });
@@ -5844,18 +5848,25 @@ var SL=window.AMIYO_SL; if(!SL||SL.alignSelected) return;
 function $(i){return document.getElementById(i)}
 function sameTrack(l){ var seen={}; return l.some(function(x){ if(seen[x.track.id]) return true; seen[x.track.id]=1; return false; }); }
 function lockedAny(l){ return l.some(function(x){return x.track.locked}); }
+/* would the moved clips land on a clip that is not selected? */
+function clash(l,startOf){ return l.some(function(x){ var a=startOf(x), b=a+x.clip.duration; return x.track.clips.some(function(o){ return !l.some(function(y){ return y.clip===o; })&&a<o.start+o.duration-.001&&b>o.start+.001; }); }); }
+var CLASH="That would cover another clip on the same track";
 function alignSelected(mode){ var l=SL.sel(); if(l.length<2){ SL.say("Select two or more clips"); return false; }
   if(lockedAny(l)){ SL.say("A locked track can't be changed"); return false; }
   if(sameTrack(l)){ SL.say("Align needs clips on different tracks. Use Distribute or Stack for one track."); return false; }
   var s=Math.min.apply(null,l.map(function(x){return x.clip.start})), e=Math.max.apply(null,l.map(function(x){return x.clip.start+x.clip.duration})), mid=(s+e)/2;
-  SL.H("Align clips",function(){ l.forEach(function(x){ var c=x.clip; c.start=mode==="start"?s:(mode==="end"?e-c.duration:Math.max(0,mid-c.duration/2)); }); });
+  var to=function(x){ return mode==="start"?s:(mode==="end"?e-x.clip.duration:Math.max(0,mid-x.clip.duration/2)); };
+  if(clash(l,to)){ SL.say(CLASH); return false; }
+  SL.H("Align clips",function(){ l.forEach(function(x){ x.clip.start=to(x); }); });
   SL.say("Aligned "+l.length+" clips ("+mode+")"); return true; }
 function sorted(l){ return l.slice().sort(function(a,b){return a.clip.start-b.clip.start}); }
 function distributeSelected(){ var l=SL.sel(); if(l.length<3){ SL.say("Select three or more clips to distribute"); return false; }
   if(lockedAny(l)){ SL.say("A locked track can't be changed"); return false; }
   var o=sorted(l), first=o[0].clip, last=o[o.length-1].clip, span=last.start+last.duration-first.start, used=o.reduce(function(n,x){return n+x.clip.duration},0), gap=(span-used)/(o.length-1);
   if(gap<-0.001){ SL.say("The clips are longer than the space between the first and last, so they can't be spread without overlapping"); return false; }
-  SL.H("Distribute clips",function(){ var t=first.start; o.forEach(function(x){ x.clip.start=t; t+=x.clip.duration+gap; }); });
+  var at=first.start, spot=o.map(function(x){ var v=at; at+=x.clip.duration+gap; return v; });
+  if(clash(o,function(x){ return spot[o.indexOf(x)]; })){ SL.say(CLASH); return false; }
+  SL.H("Distribute clips",function(){ o.forEach(function(x,i){ x.clip.start=spot[i]; }); });
   SL.say("Spaced "+o.length+" clips evenly ("+gap.toFixed(2)+"s gaps)"); return true; }
 function stackSelected(){ var l=SL.sel(); if(l.length<2){ SL.say("Select two or more clips"); return false; }
   if(lockedAny(l)){ SL.say("A locked track can't be changed"); return false; }

@@ -3,6 +3,8 @@ const { app, BrowserWindow, shell, Menu, screen, session } = require('electron')
 const fs = require('fs');
 const path = require('path');
 const media = require('./desktop/media');
+const files = require('./desktop/files');
+const ask = require('./desktop/ask');
 
 const MAC = process.platform === 'darwin';
 const PAGE = path.join(__dirname, 'index.html');
@@ -62,7 +64,7 @@ function menu() {
       submenu: [{ role: 'about' }, sep, cmd('Settings…', 'settings', 'Cmd+,'), sep, { role: 'services' }, sep,
         { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, sep, { role: 'quit' }]
     }] : []),
-    { label: 'File', submenu: [cmd('Import Media…', 'import', 'CmdOrCtrl+I'), cmd('Search Stock Media…', 'search', 'CmdOrCtrl+Shift+F'), sep,
+    { label: 'File', submenu: [cmd('New Project…', 'new', 'CmdOrCtrl+N'), cmd('Open Project…', 'open', 'CmdOrCtrl+O'), cmd('Save Project File', 'save', 'CmdOrCtrl+S'), sep, cmd('Import Media…', 'import', 'CmdOrCtrl+I'), cmd('Search Everything…', 'find', 'CmdOrCtrl+F'), cmd('Search Stock Media…', 'search', 'CmdOrCtrl+Shift+F'), sep,
       cmd('Export…', 'export', 'CmdOrCtrl+E'), sep, { role: MAC ? 'close' : 'quit' }] },
     { label: 'Edit', submenu: [cmd('Undo', 'undo', 'CmdOrCtrl+Z'), cmd('Redo', 'redo', 'CmdOrCtrl+Shift+Z'), sep,
       { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
@@ -75,6 +77,8 @@ function menu() {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
   media.register();
+  files.register();
+  ask.register();
   // Camera, microphone and screen recording are used by the Record panel; nothing else is granted.
   const ok = new Set(['media', 'display-capture', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'fileSystem', 'local-fonts', 'speaker-selection', 'screen-wake-lock', 'persistent-storage']);
   const local = (wc) => !!wc && wc.getURL().startsWith('file:');

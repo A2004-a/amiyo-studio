@@ -1061,13 +1061,14 @@
    Also adds a small shared toolkit (window.amiyoKit) that the next steps use for sheets and undo. Open it from Pr tools: Clip labels. */
 (function(){
   "use strict";
-  var COLORS=[["Violet","#fab08b"],["Iris","#f29262"],["Cerulean","#f87838"],["Forest","#34d399"],["Rose","#fb7185"],["Mango","#fb923c"],["Lavender","#d8b4fe"],["Yellow","#facc15"]];
+  var COLORS=[["Violet","#a78bfa"],["Iris","#626ef2"],["Cerulean","#38b8f8"],["Forest","#34d399"],["Rose","#fb7185"],["Mango","#fb923c"],["Lavender","#d8b4fe"],["Yellow","#facc15"]];
   var kit=window.amiyoKit=window.amiyoKit||{};
   kit.say=function(m){ try{ toast(m); }catch(e){} };
   kit.sel=function(){ var L=[]; try{ L=selectedClips(); }catch(e){} return L; };
   kit.edit=function(label,fn){
     var before=deepClone(serializableProject()), r=fn();
     if(r===false) return false;
+    if(JSON.stringify(before)===JSON.stringify(serializableProject())) return true;   /* nothing changed: nothing to undo */
     try{ pushHistory(label,before); }catch(e){ project.history.entries.push({label:label,before:before,after:serializableProject()}); project.history.index=project.history.entries.length-1; }
     try{ scheduleAutosave(); renderAll(); }catch(e){}
     return true;
@@ -1092,7 +1093,7 @@
       var el=document.createElement("div"); el.className="akSheet"; el.id=id; el.setAttribute("role","dialog"); el.setAttribute("aria-label",title);
       el.innerHTML='<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h4>'+title+'</h4><button type="button" data-x="1" style="min-width:70px">Close</button></div><div class="body" style="display:flex;flex-direction:column;gap:8px"></div></div>';
       document.body.appendChild(el);
-      var api={el:el,body:el.querySelector(".body"),paint:function(){ api.body.innerHTML=render(); },open:function(){ api.paint(); el.style.display="flex"; },close:function(){ el.style.display="none"; }};
+      var api={el:el,body:el.querySelector(".body"),paint:function(){ api.body.innerHTML=render(); },open:function(){ for(var k in sheets) if(sheets[k]!==api) sheets[k].el.style.display="none"; /* one at a time: they cover each other */ api.paint(); el.style.display="flex"; },close:function(){ el.style.display="none"; }};
       el.addEventListener("click",function(e){
         if(e.target===el||(e.target.getAttribute&&e.target.getAttribute("data-x"))){ api.close(); return; }
         var b=e.target.closest&&e.target.closest("[data-k]"); if(b&&act) act(b.getAttribute("data-k"),b,api);
@@ -1256,11 +1257,11 @@
   function svg(inner){ return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'+inner+'</svg>'); }
   function solid(c){ return svg('<rect width="1280" height="720" fill="'+c+'"/>'); }
   function bars(){
-    var cols=["#c0c0c0","#c0c000","#c04000","#00c000","#c000c0","#c00000","#c04000"], w=1280/7, s="";
+    var cols=["#c0c0c0","#c0c000","#00c0c0","#00c000","#c000c0","#c00000","#0000c0"], w=1280/7, s="";
     cols.forEach(function(c,i){ s+='<rect x="'+(i*w)+'" y="0" width="'+(w+1)+'" height="480" fill="'+c+'"/>'; });
-    var low=["#c04000","#131313","#c000c0","#131313","#c04000","#131313","#c0c0c0"];
+    var low=["#0000c0","#131313","#c000c0","#131313","#00c0c0","#131313","#c0c0c0"];
     low.forEach(function(c,i){ s+='<rect x="'+(i*w)+'" y="480" width="'+(w+1)+'" height="60" fill="'+c+'"/>'; });
-    s+='<rect x="0" y="540" width="213" height="180" fill="#4c1900"/><rect x="213" y="540" width="213" height="180" fill="#fff"/><rect x="426" y="540" width="213" height="180" fill="#32006a"/><rect x="639" y="540" width="641" height="180" fill="#131313"/>';
+    s+='<rect x="0" y="540" width="213" height="180" fill="#00214c"/><rect x="213" y="540" width="213" height="180" fill="#fff"/><rect x="426" y="540" width="213" height="180" fill="#32006a"/><rect x="639" y="540" width="641" height="180" fill="#131313"/>';
     return svg(s);
   }
   function count(n){ return svg('<rect width="1280" height="720" fill="#111"/><circle cx="640" cy="360" r="250" fill="none" stroke="#555" stroke-width="6"/><line x1="0" y1="360" x2="1280" y2="360" stroke="#333" stroke-width="3"/><line x1="640" y1="0" x2="640" y2="720" stroke="#333" stroke-width="3"/><text x="640" y="470" text-anchor="middle" font-size="340" font-family="system-ui" font-weight="800" fill="#fff">'+n+'</text>'); }
@@ -2684,7 +2685,7 @@
       g.translate(W/2,H/2); g.scale(s,s); g.drawImage(o,-W/2,-H/2,W,H); g.restore();
     }},
     {id:"star",name:"Star wipe",cat:"Style",icon:"\u2605",draw:function(g,o,p,W,H){
-      var R=Math.hypot(W,H)*.62*ez(p)+.01; g.save(); g.beginPath(); g.rect(0,0,W,H); star(g,W/2,H/2,R); g.clip("evenodd"); g.drawImage(o,0,0,W,H); g.restore();
+      var R=Math.hypot(W,H)*1.45*Math.pow(p,2)+.01; g.save(); g.beginPath(); g.rect(0,0,W,H); star(g,W/2,H/2,R); g.clip("evenodd"); g.drawImage(o,0,0,W,H); g.restore();
     }}
   ];
   NEW.forEach(function(d){ if(!BY[d.id]){ BY[d.id]=d; T.list.push(d); } });
@@ -2999,8 +3000,8 @@
     var n=vids().length;
     return '<div class="note">'+(n?n+" video clip"+(n>1?"s":"")+" selected.":"Select video clips first.")+' The clip speeds up or slows down so all its footage fits the new length.</div><button type="button" data-k="next">Stretch to next clip (close the gap)</button><button type="button" data-k="head">Stretch end to playhead</button>';
   },function(k,b,api){ if(run(k)!==false) api.close(); });
-  window.amiyoStretch={open:sh.open,run:run};
-  kit.menu("\u21C6 Rate stretch",sh.open,"Rate stretch","amiyoStretch.open()");
+  window.amiyoRateStretch={open:sh.open,run:run};   /* amiyoStretch is the audio engine's function */
+  kit.menu("\u21C6 Rate stretch",sh.open,"Rate stretch","amiyoRateStretch.open()");
   try{ window.AMIYO_EDITOR_BUILD="pr-step74-rate-stretch"; }catch(e){}
 })();
 

@@ -1,5 +1,8 @@
 # Amiyo Studio Installer
-$appVersion = "1.0.0"
+function Get-AmiyoVersion($dir) {
+    try { return (Get-Content (Join-Path $dir "package.json") -Raw -ErrorAction Stop | ConvertFrom-Json).version } catch { return "" }
+}
+$appVersion = ""
 $githubRepo = "A2004-a/amiyo-studio"
 $zipUrl = "https://github.com/$githubRepo/archive/refs/heads/main.zip"
 
@@ -21,7 +24,11 @@ Write-Host "==========================================" -ForegroundColor Cyan
 
 # 1. Version Check Request
 if ($args -contains "--version" -or $args -contains "-v" -or $args -contains "version" -or $args -contains "-version" -or $args -contains "/v" -or $env:AMIYO_VERSION_ONLY -eq "1") {
-    Write-Host "Installed Version: v$appVersion" -ForegroundColor Green
+    foreach ($loc in @((Get-Location).Path, (Join-Path $env:LOCALAPPDATA "AmiyoStudio"))) {
+        $v = Get-AmiyoVersion $loc
+        if ($v -and (Test-Path (Join-Path $loc "bin\cli.js"))) { Write-Host "Installed Version: v$v" -ForegroundColor Green; return }
+    }
+    Write-Host "Amiyo Studio is not installed." -ForegroundColor Yellow
     return
 }
 
@@ -31,7 +38,6 @@ $nativeExe = ""
 
 $searchLocations = @(
     (Get-Location).Path,
-    (Join-Path $env:USERPROFILE "Desktop\amiyo studio 2"),
     (Join-Path $env:LOCALAPPDATA "AmiyoStudio"),
     (Join-Path $env:LOCALAPPDATA "Programs\amiyo-studio"),
     (Join-Path $env:LOCALAPPDATA "Programs\Amiyo Studio"),
@@ -42,7 +48,7 @@ $searchLocations = @(
 
 foreach ($loc in $searchLocations) {
     if (Test-Path $loc) {
-        # Check for modern native desktop executable (>= 1.0.0)
+        # Check for modern native desktop executable (1.0.0 or newer)
         $exe1 = Join-Path $loc "Amiyo Studio.exe"
         $exe2 = Join-Path $loc "amiyo-studio.exe"
         $cand = ""
@@ -68,7 +74,7 @@ foreach ($loc in $searchLocations) {
         if ((Test-Path (Join-Path $loc "index.html")) -and (Test-Path $pkgPath)) {
             try {
                 $pkgContent = Get-Content $pkgPath -Raw | ConvertFrom-Json
-                if ($pkgContent.version -eq $appVersion -or $loc -eq (Get-Location).Path -or $loc -like "*amiyo studio 2*") {
+                if ($pkgContent.name -eq "amiyo-studio" -or $loc -eq (Get-Location).Path) {
                     $targetDir = $loc
                     break
                 }
@@ -78,27 +84,28 @@ foreach ($loc in $searchLocations) {
 }
 
 if ($targetDir -and (Test-Path (Join-Path $targetDir "index.html"))) {
+    $appVersion = Get-AmiyoVersion $targetDir
     Write-Host "[OK] Detected Amiyo Studio v$appVersion at: $targetDir" -ForegroundColor Green
     if (Test-Path (Join-Path $targetDir ".git")) {
         try {
             Write-Host "[INFO] Syncing latest updates via git..." -ForegroundColor Cyan
             Push-Location $targetDir
-            git pull --rebase origin main 2>&1 | Out-Null
+            # only an installed copy is updated, never a folder someone is working in
+            if ($targetDir -ne (Get-Location).Path -and -not (git status --porcelain 2>$null)) { git fetch origin main 2>&1 | Out-Null; git merge --ff-only FETCH_HEAD 2>&1 | Out-Null }
             Pop-Location
         } catch {}
     }
 } else {
-    # NOT INSTALLED OR OUTDATED -> Download and install latest v1.0.0 now
+    # NOT INSTALLED OR OUTDATED -> Download and install the latest version now
     $targetDir = Join-Path $env:LOCALAPPDATA "AmiyoStudio"
-    Write-Host "[INFO] Installing / Updating Amiyo Studio v$appVersion to: $targetDir" -ForegroundColor Cyan
+    Write-Host "[INFO] Installing Amiyo Studio to: $targetDir" -ForegroundColor Cyan
 
     $downloadSuccess = $false
     if (Get-Command git -ErrorAction SilentlyContinue) {
         try {
             if (Test-Path (Join-Path $targetDir ".git")) {
                 Push-Location $targetDir
-                git fetch origin main 2>&1 | Out-Null
-                git reset --hard origin/main 2>&1 | Out-Null
+                if (-not (git status --porcelain 2>$null)) { git fetch origin main 2>&1 | Out-Null; git merge --ff-only FETCH_HEAD 2>&1 | Out-Null }
                 Pop-Location
                 $downloadSuccess = (Test-Path (Join-Path $targetDir "index.html"))
             } elseif (Test-Path (Join-Path $targetDir "index.html")) {
@@ -155,8 +162,10 @@ if ($targetDir -and (Test-Path (Join-Path $targetDir "index.html"))) {
     Write-Host "[OK] Installation completed successfully!" -ForegroundColor Green
 }
 
-# 3. Build & Register global CLI executable scripts
-$binDir = Join-Path $targetDir "bin"
+# 3. Make the "amiyo" command. It is written to your own bin folder, never into the program folder.
+$appVersion = Get-AmiyoVersion $targetDir
+if (-not $appVersion -and $nativeExe) { $appVersion = (Get-Item $nativeExe).VersionInfo.ProductVersion }
+$binDir = Join-Path $env:USERPROFILE "bin"
 if (-not (Test-Path $binDir)) {
     New-Item -ItemType Directory -Path $binDir -Force | Out-Null
 }
@@ -164,79 +173,26 @@ if (-not (Test-Path $binDir)) {
 $amiyoCmdPath = Join-Path $binDir "amiyo.cmd"
 $amiyoPs1Path = Join-Path $binDir "amiyo.ps1"
 
-# Generate amiyo.cmd
-$cmdContent = @"
-@echo off
-if /i "%~1"=="--version" (echo Amiyo Studio v$appVersion & exit /b 0)
-if /i "%~1"=="-v" (echo Amiyo Studio v$appVersion & exit /b 0)
-if /i "%~1"=="version" (echo Amiyo Studio v$appVersion & exit /b 0)
-if /i "%~1"=="-version" (echo Amiyo Studio v$appVersion & exit /b 0)
-if /i "%~1"=="/v" (echo Amiyo Studio v$appVersion & exit /b 0)
-if /i "%~1"=="--help" (echo Amiyo Studio CLI v$appVersion & exit /b 0)
-if /i "%~1"=="-h" (echo Amiyo Studio CLI v$appVersion & exit /b 0)
-if /i "%~1"=="help" (echo Amiyo Studio CLI v$appVersion & exit /b 0)
-if /i "%~1"=="update" (
-  powershell -NoProfile -Command "irm https://raw.githubusercontent.com/$githubRepo/main/update.ps1 | iex"
-  exit /b 0
-)
-"@
+# amiyo.cmd: a plain "amiyo" opens the desktop app when there is one; everything else goes to bin\cli.js
+$cliFile = Join-Path $targetDir "bin\cli.js"
+$cmdLines = @("@echo off")
+$ps1Lines = @("# Amiyo Studio CLI Launcher")
 if ($nativeExe) {
-    $cmdContent += "`r`nstart `"`" `"$nativeExe`" %*`r`nexit /b 0`r`n"
-} else {
-    $cmdContent += @"
-
-where node >nul 2>&1
-if %ERRORLEVEL% equ 0 (
-  if exist "$targetDir\bin\cli.js" (
-    node "$targetDir\bin\cli.js" %*
-    exit /b %ERRORLEVEL%
-  )
-)
-start "" "$targetDir\index.html"
-exit /b 0
-"@
+    $cmdLines += "if `"%~1`"==`"`" (start `"`" `"$nativeExe`" & exit /b 0)"
+    $ps1Lines += "if (`$args.Count -eq 0) { Start-Process `"$nativeExe`"; return }"
 }
+if (Test-Path $cliFile) {
+    $cmdLines += "where node >nul 2>&1 && (node `"$cliFile`" %* & exit /b)"
+    $cmdLines += "start `"`" `"$targetDir\index.html`""
+    $ps1Lines += "if (Get-Command node -ErrorAction SilentlyContinue) { node `"$cliFile`" @args } else { Start-Process `"$targetDir\index.html`" }"
+} else {
+    $cmdLines += "echo Amiyo Studio v$appVersion"
+    $ps1Lines += "Write-Host `"Amiyo Studio v$appVersion`""
+}
+$cmdContent = ($cmdLines -join "`r`n") + "`r`n"
 [System.IO.File]::WriteAllText($amiyoCmdPath, $cmdContent, [System.Text.Encoding]::ASCII)
 
-# Generate amiyo.ps1
-$ps1Content = @"
-# Amiyo Studio CLI Launcher
-`$appVersion = "$appVersion"
-if (`$args -contains "--version" -or `$args -contains "-v" -or `$args -contains "version" -or `$args -contains "-version" -or `$args -contains "/v") {
-    Write-Host "Amiyo Studio v`$appVersion" -ForegroundColor Green
-    return
-}
-if (`$args -contains "update" -or `$args -contains "upgrade" -or `$args -contains "--update") {
-    irm https://raw.githubusercontent.com/$githubRepo/main/update.ps1 | iex
-    return
-}
-if (`$args -contains "--help" -or `$args -contains "-h" -or `$args -contains "help" -or `$args -contains "-help" -or `$args -contains "/?") {
-    Write-Host "Amiyo Studio CLI v`$appVersion" -ForegroundColor Cyan
-    Write-Host ""
-    Write-Host "Usage:"
-    Write-Host "  amiyo                 Directly open Amiyo Studio"
-    Write-Host "  amiyo update          Update existing installation to latest version"
-    Write-Host "  amiyo --version, -v   Show installed version"
-    Write-Host "  amiyo --help, -h      Show this help message"
-    Write-Host "  amiyo -p 8080         Start local server on port 8080"
-    return
-}
-"@
-if ($nativeExe) {
-    $ps1Content += "`r`nStart-Process `"$nativeExe`" -ArgumentList `$args`r`n"
-} else {
-    $ps1Content += @"
-
-`$cli = "$targetDir\bin\cli.js"
-`$html = "$targetDir\index.html"
-if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path `$cli)) {
-    node `$cli @args
-} else {
-    Write-Host "Opening Amiyo Studio v`$appVersion..." -ForegroundColor Cyan
-    Start-Process `$html
-}
-"@
-}
+$ps1Content = ($ps1Lines -join "`r`n") + "`r`n"
 [System.IO.File]::WriteAllText($amiyoPs1Path, $ps1Content, [System.Text.Encoding]::ASCII)
 
 # Register in user environments
@@ -290,7 +246,7 @@ try {
     }
 
     # Layer 6: PowerShell Profiles
-    $profileSnippet = "`r`n# Amiyo Studio CLI Launcher`r`nfunction global:amiyo { if (`$args -contains '--version' -or `$args -contains '-v' -or `$args -contains 'version') { Write-Host 'Amiyo Studio v$appVersion' -ForegroundColor Green; return }; if (Test-Path `"$amiyoPs1Path`") { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$amiyoPs1Path`" @args } else { & `"$amiyoCmdPath`" @args } }`r`n"
+    $profileSnippet = "`r`n# Amiyo Studio CLI Launcher`r`nfunction global:amiyo { if (Test-Path `"$amiyoPs1Path`") { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$amiyoPs1Path`" @args } else { & `"$amiyoCmdPath`" @args } }`r`n"
     $profilePaths = @(
         "$env:USERPROFILE\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1",
         "$env:USERPROFILE\Documents\PowerShell\Microsoft.PowerShell_profile.ps1"
@@ -308,10 +264,6 @@ try {
 
 # Define function in current session for instant terminal use
 function global:amiyo {
-    if ($args -contains "--version" -or $args -contains "-v" -or $args -contains "version") {
-        Write-Host "Amiyo Studio v$appVersion" -ForegroundColor Green
-        return
-    }
     if (Test-Path $amiyoPs1Path) {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $amiyoPs1Path @args
     } else {
@@ -327,9 +279,7 @@ if ($nativeExe) {
 } elseif ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $targetDir "bin\cli.js"))) {
     Write-Host "[OK] Starting local server engine in background..." -ForegroundColor Green
     $cliScript = Join-Path $targetDir "bin\cli.js"
-    Start-Process -FilePath "node" -ArgumentList "`"$cliScript`"" -WindowStyle Hidden
-    Start-Sleep -Milliseconds 600
-    Start-Process "http://localhost:3000"
+    Start-Process -FilePath "node" -ArgumentList "`"$cliScript`" web" -WindowStyle Hidden
 } else {
     Write-Host "[OK] Opening in default browser..." -ForegroundColor Green
     Start-Process (Join-Path $targetDir "index.html")

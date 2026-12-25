@@ -1,5 +1,16 @@
 # Amiyo Studio CLI Launcher
-$appVersion = "1.0.0"
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$appVersion = ""
+foreach ($dir in @((Split-Path -Parent $scriptDir), (Join-Path $env:LOCALAPPDATA "AmiyoStudio"))) {
+    try { $appVersion = (Get-Content (Join-Path $dir "package.json") -Raw -ErrorAction Stop | ConvertFrom-Json).version; break } catch {}
+}
+
+# With Node.js, every command runs the same code as on a Mac or Linux
+$cliFile = Join-Path (Split-Path -Parent $scriptDir) "bin\cli.js"
+if ($args.Count -gt 0 -and (Test-Path $cliFile) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    node $cliFile @args
+    return
+}
 
 # Check version requests
 if ($args -contains "--version" -or $args -contains "-v" -or $args -contains "version" -or $args -contains "-version" -or $args -contains "/v") {
@@ -14,7 +25,6 @@ if ($args -contains "update" -or $args -contains "upgrade" -or $args -contains "
     $searchUpdates = @(
         (Join-Path $rootDir "update.ps1"),
         (Join-Path (Get-Location).Path "update.ps1"),
-        (Join-Path $env:USERPROFILE "Desktop\amiyo studio 2\update.ps1"),
         (Join-Path $env:LOCALAPPDATA "AmiyoStudio\update.ps1"),
         (Join-Path $env:USERPROFILE "amiyo-studio\update.ps1")
     )
@@ -49,7 +59,6 @@ $nativeExe = ""
 $searchLocations = @(
     (Get-Location).Path,
     $rootDir,
-    (Join-Path $env:USERPROFILE "Desktop\amiyo studio 2"),
     (Join-Path $env:LOCALAPPDATA "AmiyoStudio"),
     (Join-Path $env:LOCALAPPDATA "Programs\amiyo-studio"),
     (Join-Path $env:LOCALAPPDATA "Programs\Amiyo Studio"),
@@ -90,8 +99,8 @@ foreach ($loc in $searchLocations) {
     }
 }
 
-if ($nativeExe) {
-    Start-Process $nativeExe -ArgumentList $args
+if ($nativeExe -and $args.Count -eq 0) {
+    Start-Process $nativeExe
 } else {
     $cliPath = Join-Path $rootDir "bin\cli.js"
     $htmlPath = Join-Path $rootDir "index.html"

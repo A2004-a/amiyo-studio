@@ -1392,11 +1392,12 @@ var tb=P.$('.topbtn#helpBtn');if(tb&&!P.$('#amCmdBtn')){var b=P.el('<button clas
 /* PRO 05 - timecode go-to + calibrated seek API */
 P.reg(5,'Timecode',function(){
 P.time=function(){var r=P.$('#timeReadout');if(!r)return {t:0,d:0};var m=r.textContent.match(/(\d+):(\d+(?:\.\d+)?)\s*\/\s*(\d+):(\d+(?:\.\d+)?)/);return m?{t:+m[1]*60+ +m[2],d:+m[3]*60+ +m[4]}:{t:0,d:0}};
-function fire(el,x,y){['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){var C=t.indexOf('pointer')===0&&window.PointerEvent?PointerEvent:MouseEvent;el.dispatchEvent(new C(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0,buttons:t.indexOf('up')>-1||t==='click'?0:1,pointerId:1,isPrimary:true}))})}
 P.cal=null;
-P.calibrate=function(){var ru=P.$('#ruler'),sc=P.$('#timelineScroll');if(!ru||!sc)return null;var r=ru.getBoundingClientRect(),v=sc.getBoundingClientRect(),a=Math.max(r.left,v.left)+80,b=Math.min(r.right,v.right)-40;if(b-a<120)return null;var y=r.top+r.height/2;fire(ru,a,y);var ta=P.time().t;fire(ru,b,y);var tb=P.time().t;if(tb-ta<=0)return null;var pps=(b-a)/(tb-ta);P.cal={pps:pps,x0:a-ta*pps-r.left,z:(P.$('#timelineZoom')||{}).value};return P.cal};
-P.px=function(t){var z=(P.$('#timelineZoom')||{}).value;if(!P.cal||P.cal.z!==z)P.calibrate();return P.cal?P.cal.x0+t*P.cal.pps:null};
-P.seek=function(t){var ru=P.$('#ruler'),sc=P.$('#timelineScroll');if(!ru)return false;var x=P.px(t);if(x==null)return false;var r=ru.getBoundingClientRect(),v=sc.getBoundingClientRect(),cx=r.left+x;if(cx<v.left+60||cx>v.right-30){sc.scrollLeft+=cx-(v.left+v.width/2);r=ru.getBoundingClientRect();cx=r.left+x}fire(ru,cx,r.top+r.height/2);return true};
+/* where time 0 sits on the ruler and how wide a second is, read from the timeline itself (it used to click the ruler twice to find out, and that moved the playhead) */
+P.calibrate=function(){P.cal={pps:getTimelinePx(),x0:labelW(),z:(P.$('#timelineZoom')||{}).value};return P.cal};
+P.px=function(t){P.calibrate();return P.cal.x0+t*P.cal.pps};
+/* sets the time itself: it used to fake a click on the ruler, which landed somewhere else once the timeline was scrolled or zoomed */
+P.seek=function(t){if(!isFinite(t))return false;setCurrentTime(Math.max(0,+t));var sc=P.$('#timelineScroll');if(sc){var x=labelW()+timeToPx(currentTime),a=sc.scrollLeft+labelW(),b=sc.scrollLeft+sc.clientWidth-30;if(x<a||x>b)sc.scrollLeft=Math.max(0,x-sc.clientWidth/2)}return true};
 function parse(s){s=s.trim();if(!s)return null;if(/^\d+f$/i.test(s))return parseInt(s)/30;var p=s.split(':').map(parseFloat);if(p.some(isNaN))return null;return p.reduce(function(a,v){return a*60+v},0)}
 var r=P.$('#timeReadout');if(r){r.style.cursor='text';r.title='Click to jump to a time (e.g. 12.5, 1:05, 90f)';r.addEventListener('click',function(){var v=prompt('Jump to time  (seconds, m:ss, or frames like 90f)',P.time().t.toFixed(2));var t=parse(v||'');if(t!=null){P.seek(Math.max(0,Math.min(P.time().d||1e9,t)))||P.toast('Zoom the timeline in view first')}})}
 P.cmd&&P.cmd('Go to time…',function(){r&&r.click()});
@@ -1437,10 +1438,10 @@ P.css('pv','.am-safe{position:absolute;inset:0;pointer-events:none;display:none}
 var safe=P.el('<div class="am-safe"><i></i><i></i></div>');(ov||shell).appendChild(safe);
 var loop=false;
 function mk(id,t,title,f){if(P.$('#'+id))return null;var b=P.el('<button class="toolbtn" id="'+id+'" title="'+title+'">'+t+'</button>');b.onclick=function(){f(b)};return b}
-var play=P.$('#playBtn'),bs=[mk('amStart','⏮ Start','Go to start (Home)',function(){P.seek(0)}),mk('amEnd','End ⏭','Go to end (End)',function(){P.seek(Math.max(0,P.time().d-.04))}),mk('amLoop','⟲ Loop','Loop playback',function(b){loop=!loop;b.classList.toggle('on',loop);P.toast('Loop '+(loop?'on':'off'))}),mk('amSafe','▣ Safe','Title/action safe zones',function(b){safe.classList.toggle('on');b.classList.toggle('on')}),mk('amFull','⛶ Full','Fullscreen preview',function(){var f=shell.requestFullscreen||shell.webkitRequestFullscreen;f&&f.call(shell)})];
+var play=P.$('#playBtn'),bs=[mk('amStart','⏮ Start','Go to start (Home)',function(){P.seek(0)}),mk('amEnd','End ⏭','Go to end (End)',function(){P.seek(window.amiyoContentEnd()||P.time().d)}),mk('amLoop','⟲ Loop','Loop playback',function(b){loop=!loop;b.classList.toggle('on',loop);P.toast('Loop '+(loop?'on':'off'))}),mk('amSafe','▣ Safe','Title/action safe zones',function(b){safe.classList.toggle('on');b.classList.toggle('on')}),mk('amFull','⛶ Full','Fullscreen preview',function(){var f=shell.requestFullscreen||shell.webkitRequestFullscreen;f&&f.call(shell)})];
 var ref=P.$('#nextFrameBtn');bs.forEach(function(b){b&&ref.after(b);ref=b||ref});
 setInterval(function(){if(!loop||!play)return;var t=P.time();if(t.d&&t.t>=t.d-.06&&!/play/i.test(play.textContent)){P.seek(0);setTimeout(function(){if(/play/i.test(play.textContent))play.click()},120)}},250);
-document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')||e.ctrlKey||e.metaKey)return;if(e.key==='Home'){P.seek(0);e.preventDefault()}else if(e.key==='End'){P.$('#amEnd').click();e.preventDefault()}});
+document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')||e.ctrlKey||e.metaKey||e.defaultPrevented)return;if(e.key==='Home'){P.seek(0);e.preventDefault()}else if(e.key==='End'){P.$('#amEnd').click();e.preventDefault()}});
 P.cmd&&(P.cmd('Preview: loop on/off',function(){P.$('#amLoop').click()}),P.cmd('Preview: safe zones',function(){P.$('#amSafe').click()}),P.cmd('Preview: fullscreen',function(){P.$('#amFull').click()}),P.cmd('Go to start',function(){P.seek(0)},'Home'));
 });
 
@@ -1733,7 +1734,7 @@ P.cmd&&[1,5,10,30,60].forEach(function(n){P.cmd('Timeline window: '+n+'s',functi
 });
 
 P.reg(38,'F18 Edit-point nav',function(){
-function pts(){var ru=P.$('#ruler').getBoundingClientRect();if(!P.cal)P.calibrate();if(!P.cal)return[];var a=[];P.$$('.clip').forEach(function(c){var b=c.getBoundingClientRect();[b.left,b.right].forEach(function(x){a.push((x-ru.left-P.cal.x0)/P.cal.pps)})});return a.filter(function(t){return t>=-.01}).sort(function(x,y){return x-y})}
+function pts(){var ru=P.$('#ruler').getBoundingClientRect();P.calibrate();var a=[];P.$$('.clip').forEach(function(c){var b=c.getBoundingClientRect();[b.left,b.right].forEach(function(x){a.push((x-ru.left-P.cal.x0)/P.cal.pps)})});return a.filter(function(t){return t>=-.01}).sort(function(x,y){return x-y})}
 P.editPoint=function(dir){var t=P.time().t,a=pts(),n=dir>0?a.filter(function(x){return x>t+.03})[0]:a.filter(function(x){return x<t-.03}).pop();if(n==null){P.toast('No more edit points');return}P.seek(Math.max(0,n));P.toast('Edit point '+n.toFixed(2)+'s')};
 P.nudge=function(dir,n){var id=dir>0?'nextFrameBtn':'prevFrameBtn';for(var i=0;i<n;i++)P.click(id)};
 document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')||e.ctrlKey||e.metaKey)return;if(e.altKey&&e.key==='ArrowUp'){P.editPoint(-1);e.preventDefault()}else if(e.altKey&&e.key==='ArrowDown'){P.editPoint(1);e.preventDefault()}else if(e.shiftKey&&!e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){P.nudge(e.key==='ArrowRight'?1:-1,10);e.preventDefault()}});

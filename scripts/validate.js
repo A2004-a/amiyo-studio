@@ -104,7 +104,7 @@ check('Terminal installers, auto-updaters, and version tools exist', () => {
 
 check('Technical architecture and roadmap documentation exist', () => {
   const docs = ['ARCHITECTURE.md', 'PROJECT_AUDIT.md', 'FEATURE_MATRIX.md', 'BUG_TRACKER.md', 'DEVELOPMENT_ROADMAP.md', 'DEVELOPMENT_STATUS.md'];
-  return docs.every(d => fs.existsSync(path.join(rootDir, d)) && fs.statSync(path.join(rootDir, d)).size > 500);
+  return docs.every(d => fs.existsSync(path.join(rootDir, 'docs', d)) && fs.statSync(path.join(rootDir, 'docs', d)).size > 500);
 });
 
 console.log('\n2. Verifying JavaScript modules...');
@@ -121,7 +121,10 @@ const expectedModules = [
   '09-pro-davinci.js',
   '10-filmora-opt.js',
   '11-screen-touch.js',
-  '12-studio.js'
+  '12-studio.js',
+  '13-export-window.js',
+  '14-sound-library.js',
+  '15-universal-search.js'
 ];
 
 expectedModules.forEach(mod => {
@@ -167,7 +170,7 @@ check('Android build.gradle and app/build.gradle exist and match target SDK 34',
 
 console.log('\n5. Verifying Phase 2, 3, 4 NLE Professional Systems...');
 check('Phase 2, 3, 4 NLE Suite tests pass (UI, Multitrack Timeline & Playback)', () => {
-  const testScript = path.join(rootDir, 'scripts', 'test-phase234.js');
+  const testScript = path.join(rootDir, 'tests', 'static', 'test-phase234.js');
   const { execSync } = require('child_process');
   execSync(`node "${testScript}"`, { stdio: 'inherit' });
   return true;
@@ -175,7 +178,7 @@ check('Phase 2, 3, 4 NLE Suite tests pass (UI, Multitrack Timeline & Playback)',
 
 console.log('\n6. Verifying Exhaustive 46-Feature NLE Test Suite...');
 check('All 46 NLE Studio individual features pass', () => {
-  const testScript = path.join(rootDir, 'scripts', 'test-all-features.js');
+  const testScript = path.join(rootDir, 'tests', 'static', 'test-all-features.js');
   const { execSync } = require('child_process');
   execSync(`node "${testScript}"`, { stdio: 'inherit' });
   return true;

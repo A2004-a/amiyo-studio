@@ -4,13 +4,15 @@ setlocal
 echo        /\
 echo       /  \
 echo      / /\ \       [^>] AMIYO STUDIO
-echo     / /  \ \          Professional Video Editor v1.0.0
+echo     / /  \ \          Professional Video Editor
 echo    / /____\ \
 echo   /_/      \_\
 echo ==========================================
 echo          Amiyo Studio Version Check       
 echo ==========================================
-echo Latest Release: v1.0.0
+set "LATEST="
+for /f "tokens=2 delims=:, " %%v in ('curl -fsSL https://raw.githubusercontent.com/A2004-a/amiyo-studio/main/package.json 2^>nul ^| findstr /c:"\"version\""') do if not defined LATEST set "LATEST=%%~v"
+if defined LATEST (echo Latest Release: v%LATEST%) else (echo Latest Release: could not be checked)
 
 if exist "%LOCALAPPDATA%\Programs\amiyo-studio\Amiyo Studio.exe" (
   set "FOUND_DIR=%LOCALAPPDATA%\Programs\amiyo-studio"

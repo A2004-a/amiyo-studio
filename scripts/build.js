@@ -23,7 +23,8 @@ try {
 // 2. Compute project statistics
 console.log('\nProject Statistics:');
 const htmlSize = fs.statSync(path.join(rootDir, 'index.html')).size;
-const cssSize = fs.statSync(path.join(rootDir, 'css', 'app.css')).size;
+const cssFiles = fs.readdirSync(path.join(rootDir, 'css')).filter(f => f.endsWith('.css'));
+const cssSize = cssFiles.reduce((sum, f) => sum + fs.statSync(path.join(rootDir, 'css', f)).size, 0);
 
 let jsTotal = 0;
 const jsFiles = fs.readdirSync(path.join(rootDir, 'js')).filter(f => f.endsWith('.js'));
@@ -32,7 +33,7 @@ jsFiles.forEach(f => {
 });
 
 console.log(`- HTML Entry (index.html): ${(htmlSize / 1024).toFixed(1)} KB`);
-console.log(`- Stylesheet (css/app.css): ${(cssSize / 1024).toFixed(1)} KB`);
+console.log(`- Stylesheets (${cssFiles.length} files): ${(cssSize / 1024).toFixed(1)} KB`);
 console.log(`- JavaScript Modules (${jsFiles.length} files): ${(jsTotal / 1024 / 1024).toFixed(2)} MB`);
 console.log(`- Total App Bundle Size: ${((htmlSize + cssSize + jsTotal) / 1024 / 1024).toFixed(2)} MB`);
 console.log('\n✓ Ready for GitHub and GitHub Pages deployment!');

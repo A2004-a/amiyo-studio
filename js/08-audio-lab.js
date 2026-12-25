@@ -2119,7 +2119,7 @@ M.extras.push(function(root){
     busy=true; btn.disabled=true;
     M.renderStems(bars,function(i,n,name){ st.textContent="Rendering "+i+"/"+n+": "+name+"…"; }).then(function(files){
       var blob=zip(files), a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="amiyo-stems-"+S.bpm+"bpm.zip"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
-      st.textContent="Saved "+files.length+" stems"; 
+      st.textContent="Saved "+files.length+(files.length===1?" stem":" stems"); 
     }).catch(function(e){ st.textContent="Could not render stems"; try{ window.amiyoReportError&&window.amiyoReportError("Stems could not be rendered",e); }catch(x){} }).then(function(){ busy=false; btn.disabled=false; });
   };
 });

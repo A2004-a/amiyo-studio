@@ -1,10 +1,64 @@
 /* Amiyo Studio - 01-core-guards.js */
 /* Head & core performance guards and throttlers */
 /* Global hook and state guards */
+/* the desktop app has no prompt() of its own: its shell shows the question in a small window instead */
+if(window.amiyoNative&&window.amiyoNative.ask) window.prompt=function(m,d){ return window.amiyoNative.ask(m==null?"":String(m),d==null?"":String(d)); };
+/* key names as they are printed on this computer's keyboard */
+window.amiyoKeyText=/Mac/.test(navigator.platform)?function(s){ return String(s).replace(/\b(?:Ctrl\/Cmd|Ctrl)\s?\+\s?/g,"⌘").replace(/\bShift\s?\+\s?/g,"⇧").replace(/\bAlt\s?\+\s?/g,"⌥"); }:String;
 window.__amiyoPostHooks = window.__amiyoPostHooks || [];
 window.amiyoAfterFrame = window.amiyoAfterFrame || function(fn){ if(typeof fn==="function") window.__amiyoPostHooks.push(fn); };
 
 
+
+;
+/* ==================== amiyo-governor ==================== */
+/* Idle and interaction governor. About 200 add-ons each poll on their own timer for the life of the page. Those start-up pollers
+   now slow to once a second when nobody is touching the editor, and step aside while the timeline is being dragged, zoomed or scrolled.
+   Timers created after start-up (countdowns, recording clocks, export monitors) are never touched. */
+(function(){"use strict";
+  if(window.__amGov) return;
+  var nSet=window.setInterval, settled=false, lastInput=performance.now(), gestureUntil=0, held=false;
+  var G=window.__amGov={governed:0,skipped:0,ran:0,enabled:true};
+  function flag(n){ return !!window[n]; }
+  function playing(){ try{ return !!isPlaying; }catch(e){ return false; } }
+  function exporting(){ return flag("__amiyoExporting")||flag("__amExporting"); }
+  function mode(now){
+    if(!G.enabled||exporting()) return 0;
+    if(held||now<gestureUntil) return 1;
+    if(!playing()&&now-lastInput>2500) return 2;
+    return 0;
+  }
+  G.mode=function(){ return mode(performance.now()); };
+  window.setInterval=function(fn,ms){
+    if(settled||typeof fn!=="function"||!(ms>=60&&ms<=5000)) return nSet.apply(window,arguments);
+    var args=Array.prototype.slice.call(arguments,2), last=0; G.governed++;
+    return nSet.call(window,function(){
+      if(settled){ var now=performance.now(), m=mode(now); if(m&&now-last<950){ G.skipped++; return; } last=now; G.ran++; }
+      return fn.apply(this,args);
+    },ms);
+  };
+  var O={capture:true,passive:true};
+  function touch(){ lastInput=performance.now(); }
+  ["pointermove","pointerdown","keydown","wheel","input","dragover","drop","focus"].forEach(function(t){ window.addEventListener(t,touch,O); });
+  window.addEventListener("pointerdown",function(e){ held=!!(e.target&&e.target.closest&&e.target.closest(".timeline,.am-grip,.amiyo-split-v")); },O);
+  ["pointerup","pointercancel","blur","dragend"].forEach(function(t){ window.addEventListener(t,function(){ held=false; },O); });
+  window.addEventListener("wheel",function(e){ if(e.target&&e.target.closest&&e.target.closest(".timeline")) gestureUntil=performance.now()+180; },O);
+  window.addEventListener("amiyo-booted",function(){ setTimeout(function(){ settled=true; },4000); });
+  setTimeout(function(){ settled=true; },20000);
+
+  /* Clip decorators ask each clip for its width, change it, then ask the next one, which forced a full page layout per clip (~170 per edit).
+     A clip's width is always set inline by the timeline, so answer from there without a layout. */
+  var d=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"offsetWidth");
+  if(d&&d.get) Object.defineProperty(HTMLElement.prototype,"offsetWidth",{configurable:true,enumerable:d.enumerable,get:function(){
+    if(this.classList.contains("clip")&&this.dataset.clip){ var w=this.style.width; if(w&&w.slice(-2)==="px"&&this.isConnected) return Math.round(parseFloat(w)); }
+    return d.get.call(this);
+  }});
+  var l=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"offsetLeft");
+  if(l&&l.get) Object.defineProperty(HTMLElement.prototype,"offsetLeft",{configurable:true,enumerable:l.enumerable,get:function(){
+    if(this.classList.contains("clip")&&this.dataset.clip){ var x=this.style.left; if(x&&x.slice(-2)==="px"&&this.isConnected) return Math.round(parseFloat(x)); }
+    return l.get.call(this);
+  }});
+})();
 
 ;
 /* ==================== Script 0 id="am-perf-resize" ==================== */
@@ -1097,7 +1151,11 @@ function isApp(st){if(!app||!app.isConnected)app=document.querySelector(".app");
 function desk(){return window.innerWidth>1024}
 var CSD=window.CSSStyleDeclaration&&CSSStyleDeclaration.prototype;if(!CSD)return;
 var sp=CSD.setProperty;
-CSD.setProperty=function(n,v,p){if(n==="grid-template-rows"&&desk()&&isApp(this))return;return sp.call(this,n,v,p)};
+/* A variable written on <html> restyles the whole page (~4,300 elements, ~22 ms), even when the value is the same, so unchanged writes are dropped. */
+var rootStyle=document.documentElement.style;
+CSD.setProperty=function(n,v,p){if(n==="grid-template-rows"&&desk()&&isApp(this))return;
+ if(this===rootStyle&&n.charCodeAt(0)===45&&this.getPropertyValue(n)===String(v)&&this.getPropertyPriority(n)===(p||""))return;
+ return sp.call(this,n,v,p)};
 var d=Object.getOwnPropertyDescriptor(CSD,"gridTemplateRows");
 if(d&&d.set){Object.defineProperty(CSD,"gridTemplateRows",{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){if(desk()&&isApp(this))return;d.set.call(this,v)}})}
 function clean(){if(!desk())return;var a=document.querySelector(".app");if(a&&a.style.getPropertyValue("grid-template-rows"))a.style.removeProperty("grid-template-rows")}
