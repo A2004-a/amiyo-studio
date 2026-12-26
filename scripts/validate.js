@@ -168,6 +168,13 @@ check('Android build.gradle and app/build.gradle exist and match target SDK 34',
   return appContent.includes('compileSdk 34') && appContent.includes('targetSdk 34');
 });
 
+check('Windows scripts have Windows line endings (CRLF)', () => {
+  const files = ['install.cmd', 'install.ps1', 'update.cmd', 'update.ps1', 'version.cmd', 'version.ps1', 'bin/amiyo.cmd', 'bin/amiyo.ps1', 'android/gradlew.bat'];
+  const bad = files.filter(f => /(^|[^\r])\n/.test(fs.readFileSync(path.join(rootDir, f), 'latin1')));
+  if (bad.length) console.error('  Not CRLF: ' + bad.join(', '));
+  return bad.length === 0;
+});
+
 console.log('\n5. Verifying Phase 2, 3, 4 NLE Professional Systems...');
 check('Phase 2, 3, 4 NLE Suite tests pass (UI, Multitrack Timeline & Playback)', () => {
   const testScript = path.join(rootDir, 'tests', 'static', 'test-phase234.js');
