@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="#get-started">Get started</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#install-from-the-terminal">Install</a> ·
   <a href="#what-you-can-do">Features</a> ·
   <a href="#terminal-commands">Terminal commands</a> ·
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
@@ -25,7 +26,23 @@
 
 ![The Amiyo Studio editor with a sunset video, a title, captions and a multi-track timeline](docs/screenshots/editor.jpg)
 
-## Get started
+## Download
+
+| System | Download | Size | Works on |
+|---|---|---|---|
+| **Mac** | [**Amiyo-Studio-mac.dmg**](https://github.com/A2004-a/amiyo-studio/releases/latest/download/Amiyo-Studio-mac.dmg) | 229 MB | macOS 13 or later, Apple silicon and Intel |
+| **Windows** | [**Amiyo-Studio-win-x64.exe**](https://github.com/A2004-a/amiyo-studio/releases/latest/download/Amiyo-Studio-win-x64.exe) | 125 MB | Windows 10 and 11, 64-bit |
+| **Linux** | [**Amiyo-Studio-linux-x86_64.AppImage**](https://github.com/A2004-a/amiyo-studio/releases/latest/download/Amiyo-Studio-linux-x86_64.AppImage) | 130 MB | 64-bit Intel and AMD computers |
+| **Android** | [**Amiyo-Studio-android.apk**](https://github.com/A2004-a/amiyo-studio/releases/latest/download/Amiyo-Studio-android.apk) | 8 MB | Android 7 or later |
+| **Any browser** | [**Source code (ZIP)**](https://github.com/A2004-a/amiyo-studio/archive/refs/heads/main.zip) | | Unpack it and open `index.html` in Chrome or Edge |
+
+These links always give you the newest version. Older versions, including the last one for 32-bit Windows (1.0.0), are on the [Releases page](https://github.com/A2004-a/amiyo-studio/releases).
+
+- **Mac, first open:** the app is not notarised by Apple yet, so macOS blocks it once. Open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- **Linux, first open:** allow the file to run with `chmod +x Amiyo-Studio-linux-x86_64.AppImage`.
+- **Android, updating:** if the phone refuses the new version, save your project files somewhere else before you remove the old app. Removing it deletes the projects inside it.
+
+## Install from the terminal
 
 ### Mac and Linux
 
@@ -57,16 +74,6 @@ cd amiyo-studio
 npm install
 npm start
 ```
-
-### Without installing
-
-[Download the ZIP](https://github.com/A2004-a/amiyo-studio/archive/refs/heads/main.zip), unpack it and open `index.html` in Chrome or Edge.
-
-### Ready-made installers
-
-Installers for Mac, Windows, Linux and Android are on the [Releases page](https://github.com/A2004-a/amiyo-studio/releases). Check the version number there: if it is older than the one at the top of this page, use one of the ways above to get the newest version.
-
-> **First open on a Mac:** the app is not notarised by Apple yet, so macOS blocks it once. Open **System Settings > Privacy & Security** and choose **Open Anyway**. macOS 13 or later is needed.
 
 ## What you can do
 
